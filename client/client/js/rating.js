@@ -88,16 +88,19 @@ function renderRating(response) {
 
     // Функция для форматирования имени
     const formatName = (user) => {
+        const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[char]));
         if (user.firstName && user.lastName) {
-            return `${user.firstName} ${user.lastName}`;
+            return escapeHtml(`${user.firstName} ${user.lastName}`);
         }
         if (user.firstName) {
-            return user.firstName;
+            return escapeHtml(user.firstName);
         }
         if (user.username) {
-            return user.username;
+            return escapeHtml(`@${user.username}`);
         }
-        return `User ${user.id}`;
+        return `User ${escapeHtml(user.id)}`;
     };
 
     // Функция для создания бейджа надетого NFT
@@ -154,7 +157,7 @@ function renderRating(response) {
     // Второе место (серебро)
     if (top3[1]) {
         podiumHtml += `
-        <div class="podium-item second">
+        <div class="podium-item second" onclick="window.openPublicProfile?.(${Number(top3[1].id)})">
             <div class="podium-avatar">
                 ${top3[1].hasAvatar ? `<img src="${top3[1].avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🥈'">` : '🥈'}
             </div>
@@ -179,7 +182,7 @@ function renderRating(response) {
         const hasCrown = ratingState.currentMode === 'referrals'; // true только для рефералов
 
         podiumHtml += `
-        <div class="podium-item first ${hasCrown ? 'has-crown' : ''}">
+        <div class="podium-item first ${hasCrown ? 'has-crown' : ''}" onclick="window.openPublicProfile?.(${Number(top3[0].id)})">
             <div class="podium-avatar-container">
                 <div class="podium-avatar">
                     ${top3[0].hasAvatar ? `<img src="${top3[0].avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='👑'">` : '👑'}
@@ -205,7 +208,7 @@ function renderRating(response) {
     // Третье место (бронза)
     if (top3[2]) {
         podiumHtml += `
-        <div class="podium-item third">
+        <div class="podium-item third" onclick="window.openPublicProfile?.(${Number(top3[2].id)})">
             <div class="podium-avatar">
                 ${top3[2].hasAvatar ? `<img src="${top3[2].avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🥉'">` : '🥉'}
             </div>
@@ -229,7 +232,7 @@ function renderRating(response) {
     
     // Список остальных
     listContainer.innerHTML = remaining.map((user, index) => `
-        <div class="rating-list-item">
+        <div class="rating-list-item" onclick="window.openPublicProfile?.(${Number(user.id)})">
             <div class="rating-position">${index + 4}</div>
             <div class="rating-list-avatar">
                 ${user.hasAvatar ? `<img src="${user.avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='👤'">` : '👤'}
@@ -298,3 +301,4 @@ window.initRating = initRating;
 window.loadRatingData = loadRatingData;
 window.switchRatingMode = switchRatingMode;
 window.renderRating = renderRating;
+
