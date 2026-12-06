@@ -4,6 +4,10 @@ const MAX_INIT_AGE = 3600;
 const MAX_STARS = 10000;
 
 export function verifyInitData(initData, botToken, now = Date.now()) {
+    return verifyInitDataUser(initData, botToken, now)?.id ?? null;
+}
+
+export function verifyInitDataUser(initData, botToken, now = Date.now()) {
     if (typeof initData !== 'string' || !initData || initData.length > 8192 || !botToken) return null;
     const params = new URLSearchParams(initData);
     const hash = params.get('hash');
@@ -18,7 +22,13 @@ export function verifyInitData(initData, botToken, now = Date.now()) {
     if (!timingSafeEqual(actual, Buffer.from(hash, 'hex'))) return null;
     try {
         const user = JSON.parse(params.get('user') || 'null');
-        return Number.isSafeInteger(user?.id) && user.id > 0 ? user.id : null;
+        return Number.isSafeInteger(user?.id) && user.id > 0 ? {
+            id: user.id,
+            username: typeof user.username === 'string' ? user.username.slice(0, 64) : '',
+            firstName: typeof user.first_name === 'string' ? user.first_name.slice(0, 128) : '',
+            lastName: typeof user.last_name === 'string' ? user.last_name.slice(0, 128) : '',
+            photoUrl: typeof user.photo_url === 'string' && /^https:\/\//i.test(user.photo_url) ? user.photo_url.slice(0, 2048) : ''
+        } : null;
     } catch { return null; }
 }
 
@@ -128,3 +138,4 @@ export function createPayments({ db, botToken }) {
 
     return { createInvoice, answerPreCheckout, creditPayment, recordRefund };
 }
+

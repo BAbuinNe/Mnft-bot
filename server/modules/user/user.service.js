@@ -43,6 +43,19 @@ export class UserService {
         }
     }
 
+    async updateTelegramProfile(user) {
+        if (!user?.id) return;
+        await this.db.run(`
+            INSERT INTO users (id, username, first_name, last_name, photo_url)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                username = excluded.username,
+                first_name = excluded.first_name,
+                last_name = excluded.last_name,
+                photo_url = excluded.photo_url
+        `, [user.id, user.username || '', user.firstName || '', user.lastName || '', user.photoUrl || '']);
+    }
+
     async getUserStats(userId) {
         try {
             const stats = await this.db.get(`
@@ -344,3 +357,4 @@ export class UserService {
         }
     }
 }
+

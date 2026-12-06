@@ -12,7 +12,7 @@ const { createAdapter } = require('@socket.io/redis-adapter');
 const cors = require('cors');
 import cron from 'node-cron';
 import { timingSafeEqual } from 'node:crypto';
-import { createPayments, telegramMethod, verifyInitData } from './payments.js';
+import { createPayments, telegramMethod, verifyInitData, verifyInitDataUser } from './payments.js';
 // Импорт модулей
 import { openDatabase } from './database.js';
 import { SocketModule } from './modules/socket/socket.module.js';
@@ -48,9 +48,10 @@ const io = new Server(server, {
   }
 });
 io.use((socket, next) => {
-    const userId = verifyInitData(socket.handshake.auth?.initData, process.env.TELEGRAM_BOT_TOKEN);
-    if (!userId) return next(new Error('Telegram authentication required'));
-    socket.data.telegramUserId = userId;
+    const user = verifyInitDataUser(socket.handshake.auth?.initData, process.env.TELEGRAM_BOT_TOKEN);
+    if (!user) return next(new Error('Telegram authentication required'));
+    socket.data.telegramUserId = user.id;
+    socket.data.telegramUser = user;
     next();
 });
 
@@ -403,3 +404,4 @@ if (process.env.VERCEL) {
 }
 
 export default server;
+

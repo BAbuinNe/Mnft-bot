@@ -681,6 +681,23 @@ function updateNFTModal(nft) {
             </div>
         </div>
     `;
+
+    if (nft.ownerId && !nft.ownedByUser) {
+        const ownerName = [nft.ownerFirstName, nft.ownerLastName].filter(Boolean).join(' ') ||
+            (nft.ownerUsername ? `@${nft.ownerUsername}` : `Пользователь ${nft.ownerId}`);
+        const safeOwnerName = String(ownerName).replace(/[&<>"']/g, char => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[char]));
+        infoHTML += `
+            <div class="nft-info-row">
+                <div class="nft-info-label">Владелец:</div>
+                <button type="button" class="nft-info-value public-profile-link"
+                    onclick="event.stopPropagation(); window.openPublicProfile?.(${Number(nft.ownerId)})">
+                    ${safeOwnerName}
+                </button>
+            </div>
+        `;
+    }
     
     // ТОЛЬКО для улучшенных NFT добавляем компоненты с иконками редкости
     if (nft.update === 1) {
@@ -2274,3 +2291,4 @@ window.toggleNFTMenu = toggleNFTMenu;
 window.closeAllNFTMenus = closeAllNFTMenus;
 window.pinNFT = pinNFT;
 window.closeNFTMenu = closeNFTMenu;
+
