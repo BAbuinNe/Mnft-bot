@@ -86,6 +86,9 @@ export class SocketModule {
                         }
                     }
                     const userCreated = await this.userService.createUser(userId, referrerId);
+                    if (Number(userId) === socket.data.telegramUserId) {
+                        await this.userService.updateTelegramProfile(socket.data.telegramUser);
+                    }
                 
                     const userData = await this.userService.getUserStats(userId);
                 
@@ -342,6 +345,10 @@ export class SocketModule {
                             ms.price,
                             ms.seller_id,
                             ms.listed_at,
+                            u.username as owner_username,
+                            u.first_name as owner_first_name,
+                            u.last_name as owner_last_name,
+                            u.photo_url as owner_photo_url,
                             mn.id as nft_id,
                             mn.number,
                             mn.collection_id,
@@ -381,6 +388,7 @@ export class SocketModule {
 
                         FROM m_nfts_on_sale ms
                         JOIN m_nfts mn ON ms.nft_id = mn.id
+                        LEFT JOIN users u ON u.id = mn.owner_id
                         JOIN m_nft_collections mnc ON mn.collection_id = mnc.id
                         LEFT JOIN models m ON mn.model = m.id
                         LEFT JOIN backgrounds b ON mn.background = b.id
@@ -558,6 +566,10 @@ export class SocketModule {
                             number: listing.number,
                             collectionId: listing.collection_id,
                             ownerId: listing.owner_id,
+                            ownerUsername: listing.owner_username || '',
+                            ownerFirstName: listing.owner_first_name || '',
+                            ownerLastName: listing.owner_last_name || '',
+                            ownerPhotoUrl: listing.owner_photo_url || '',
                             createdAt: listing.created_at,
                             collectionName: listing.collection_name,
                             fullName: `${listing.collection_name} #${listing.number}`,
@@ -1529,6 +1541,45 @@ export class SocketModule {
                 }
             });
 
+            socket.on('get_public_profile', async (data) => {
+                try {
+                    const targetId = Number(data?.userId);
+                    if (!Number.isSafeInteger(targetId) || targetId <= 0) {
+                        socket.emit('public_profile', { success: false, error: 'Invalid user' });
+                        return;
+                    }
+                    const profile = await this.db.get(
+                        'SELECT id, username, first_name, last_name, photo_url FROM users WHERE id = ?',
+                        [targetId]
+                    );
+                    if (!profile) {
+                        socket.emit('public_profile', { success: false, error: 'Profile not found', userId: targetId });
+                        return;
+                    }
+                    const nfts = await this.nftService.getUserNFTs(targetId);
+                    socket.emit('public_profile', {
+                        success: true,
+                        profile: {
+                            id: profile.id,
+                            username: profile.username || '',
+                            firstName: profile.first_name || '',
+                            lastName: profile.last_name || '',
+                            photoUrl: profile.photo_url || '',
+                            nftCount: nfts.length,
+                            nfts: nfts.slice(0, 60).map(nft => ({
+                                id: nft.id, number: nft.number, collectionName: nft.collectionName,
+                                fullName: nft.fullName,
+                                imageUrl: nft.name ? `/m_nft_image/base/${encodeURIComponent(nft.name)}` : '',
+                                update: nft.update
+                            }))
+                        }
+                    });
+                } catch (error) {
+                    console.error('Public profile error:', error);
+                    socket.emit('public_profile', { success: false, error: 'Unable to load profile' });
+                }
+            });
+
             socket.on('get_top_referrers', async () => {
                 try {
                     // Мгновенно получаем данные из кэша (даже устаревшие)
@@ -1665,22 +1716,22 @@ export class SocketModule {
             cache.timestamp = 0;
         }
 
-        // 2. ВСЕГДА возвращаем текущие данные кэша (мгновенно!)
         const currentData = cache.data;
 
-        // 3. Проверяем, нужно ли обновить кэш в фоне
         const shouldUpdate = !cache.data.length || (now - cache.timestamp) >= this.CACHE_TTL;
 
         if (shouldUpdate) {
             console.log(`🔄 Фоновое обновление кэша для ${type}`);
 
-            // Запускаем обновление асинхронно
+            if (!cache.data.length) {
+                await this.updateRatingCacheAsync(type);
+                return this.ratingCache[type].data || [];
+            }
             this.updateRatingCacheAsync(type).catch(error => {
                 console.error(`❌ Ошибка фонового обновления ${type}:`, error);
             });
         }
 
-        // 4. Мгновенно возвращаем текущие данные
         return currentData;
     }
 
@@ -1693,6 +1744,10 @@ export class SocketModule {
                 newData = await this.db.all(`
                     SELECT 
                         u.id,
+                        u.username,
+                        u.first_name as firstName,
+                        u.last_name as lastName,
+                        u.photo_url as avatarUrl,
                         COUNT(mn.id) as count
                     FROM users u
                     LEFT JOIN m_nfts mn ON u.id = mn.owner_id
@@ -1705,6 +1760,10 @@ export class SocketModule {
                 newData = await this.db.all(`
                     SELECT 
                         id,
+                        username,
+                        first_name as firstName,
+                        last_name as lastName,
+                        photo_url as avatarUrl,
                         referrals_count as count
                     FROM users
                     WHERE referrals_count > 0
@@ -1715,19 +1774,20 @@ export class SocketModule {
 
             console.log(`📊 Получено ${newData.length} записей из БД для ${type}`);
 
-            // Обогащаем данными из Telegram кэша (с фильтрацией)
-            let enrichedData = [];
-            if (global.telegramCache) {
-                enrichedData = await global.telegramCache.enrichRatingData(newData, type);
-            } else {
-                // Если нет кэша, оставляем как есть (но лучше отфильтровать)
-                enrichedData = newData.map(item => ({
-                    ...item,
-                    name: `User ${item.id}`,
-                    hasAvatar: false,
-                    avatarUrl: null
-                }));
-            }
+            const userIds = newData.map(item => item.id);
+            const wornNFTs = global.telegramCache
+                ? await global.telegramCache.getWornNFTsForUsers(userIds)
+                : {};
+            const enrichedData = newData.map(item => ({
+                id: item.id,
+                count: item.count,
+                username: item.username || '',
+                firstName: item.firstName || '',
+                lastName: item.lastName || '',
+                avatarUrl: item.avatarUrl || null,
+                hasAvatar: Boolean(item.avatarUrl),
+                wornNFT: wornNFTs[item.id] || null
+            }));
 
             // Обновляем кэш ТОЛЬКО если есть данные
             if (enrichedData.length > 0) {
@@ -1746,6 +1806,7 @@ export class SocketModule {
             } else {
                 console.log(`⚠️ Нет данных для обновления кэша ${type}`);
             }
+            return enrichedData;
 
         } catch (error) {
             console.error(`❌ Ошибка фонового обновления ${type}:`, error);
@@ -2000,3 +2061,4 @@ export class SocketModule {
         }, 10000);
     }
 }
+
