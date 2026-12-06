@@ -11,7 +11,18 @@ async function ensureUserProfileColumns(database) {
     const columns = await database.all('PRAGMA table_info(users)');
     const existing = new Set(columns.map(column => column.name));
     for (const [name, type] of [['username', 'TEXT'], ['first_name', 'TEXT'], ['last_name', 'TEXT'], ['photo_url', 'TEXT']]) {
-        if (!existing.has(name)) await database.run(`ALTER TABLE users ADD COLUMN ${name} ${type} DEFAULT ''`);
+        if (existing.has(name)) continue;
+        try {
+            await database.run(`ALTER TABLE users ADD COLUMN ${name} ${type} DEFAULT ''`);
+            existing.add(name);
+        } catch (error) {
+            // Concurrent Vercel cold starts can race between PRAGMA and ALTER.
+            // Treat a duplicate-column error as success only after confirming the
+            // column now exists; surface every other migration failure.
+            const refreshed = await database.all('PRAGMA table_info(users)');
+            if (!refreshed.some(column => column.name === name)) throw error;
+            existing.add(name);
+        }
     }
 }
 
