@@ -7,6 +7,14 @@ import { seedCarModels } from './car-models.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const requestContext = new AsyncLocalStorage();
 
+async function ensureUserProfileColumns(database) {
+    const columns = await database.all('PRAGMA table_info(users)');
+    const existing = new Set(columns.map(column => column.name));
+    for (const [name, type] of [['username', 'TEXT'], ['first_name', 'TEXT'], ['last_name', 'TEXT'], ['photo_url', 'TEXT']]) {
+        if (!existing.has(name)) await database.run(`ALTER TABLE users ADD COLUMN ${name} ${type} DEFAULT ''`);
+    }
+}
+
 function normalizeArgs(args) {
     if (args.length === 1 && Array.isArray(args[0])) return args[0];
     if (args.length === 1 && args[0] && typeof args[0] === 'object') return args[0];
@@ -77,6 +85,7 @@ export async function openDatabase() {
                 await client.close();
             }
         };
+        await ensureUserProfileColumns(database);
         await seedCarModels(database);
         return database;
     }
@@ -90,6 +99,7 @@ export async function openDatabase() {
         console.warn('⚠️ TURSO is not configured; using a clean in-memory database. Data will not survive function restarts.');
         const database = await open({ filename: ':memory:', driver: sqlite3.default.Database });
         await database.exec(await readFile(path.join(here, 'schema.sql'), 'utf8'));
+        await ensureUserProfileColumns(database);
         await seedCarModels(database);
         return database;
     }
@@ -98,6 +108,8 @@ export async function openDatabase() {
         filename: path.resolve(here, '../db/mark.db'),
         driver: sqlite3.default.Database
     });
+    await ensureUserProfileColumns(database);
     await seedCarModels(database);
     return database;
 }
+
