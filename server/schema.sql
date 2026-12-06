@@ -7,7 +7,11 @@ CREATE TABLE IF NOT EXISTS users (
   referrer_id INTEGER DEFAULT NULL,
   referrals_count INTEGER DEFAULT 0,
   stars_balance INTEGER DEFAULT 0,
-  spent INTEGER
+  spent INTEGER,
+  username TEXT DEFAULT '',
+  first_name TEXT DEFAULT '',
+  last_name TEXT DEFAULT '',
+  photo_url TEXT DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS backgrounds (
@@ -124,3 +128,4 @@ CREATE TABLE IF NOT EXISTS star_refunds (
   amount INTEGER NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
