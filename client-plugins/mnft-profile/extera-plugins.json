@@ -10,7 +10,7 @@
       "name": "MNFT Profiles",
       "description": "Open public MNFT profiles from Telegram profile actions.",
       "author": "BAbuinNe",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "icon": "exteraPlugins/1",
       "app_version": ">=12.5.1",
       "sdk_version": ">=1.4.4.3",
@@ -19,8 +19,8 @@
         "appearance"
       ],
       "file": "mnft_profile.plugin",
-      "sha256": "3b9953cc967e891b9e40b32c47a3c8b44fc32343dc29c828c20410a716467461",
-      "size": 3063
+      "sha256": "4b81cbb0fdcb9221b9ca4d5e75a6be17ab8ee951d88c91a61d6210c101a940bf",
+      "size": 3551
     }
   ]
 }
