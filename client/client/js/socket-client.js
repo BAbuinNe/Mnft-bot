@@ -20,18 +20,20 @@ function initSocket(userData = {}) {
 
     socket.on('connect', () => {
         console.log('✅ Connected to server');
+
+        // Open a public profile when launched by the MNFT client plugin.
+        window.openPublicProfileFromStartParam?.();
         
         // Получаем user из Telegram WebApp
         const tg = window.Telegram?.WebApp;
         const user = tg?.initDataUnsafe?.user;
         
         if (user?.id) {            
-            const referrerId = tg.initDataUnsafe?.start_param;
-            
-            socket.emit('register_user', { 
-                userId: user.id,
-                referrerId: referrerId
-            });
+            const startParam = String(tg.initDataUnsafe?.start_param || '');
+            const referrerId = /^\d{1,16}$/.test(startParam) ? startParam : undefined;
+            const registration = { userId: user.id };
+            if (referrerId) registration.referrerId = referrerId;
+            socket.emit('register_user', registration);
             
             socket.on('user_registered', async (data) => {
                 if (data.success) {
