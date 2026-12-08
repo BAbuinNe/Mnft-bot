@@ -1,0 +1,82 @@
+from typing import Any, Dict, List
+
+from android.content import Intent
+from android.net import Uri
+from org.telegram.messenger import ApplicationLoader
+from base_plugin import BasePlugin, MenuItemData, MenuItemType
+from ui.settings import Header, Text
+
+
+__id__ = "mnft_profile"
+__name__ = "MNFT Profiles"
+__description__ = "Open MNFT public profiles from Telegram profile actions"
+__author__ = "BAbuinNe"
+__version__ = "0.1.0"
+__icon__ = "exteraPlugins/1"
+__app_version__ = ">=12.5.1"
+__sdk_version__ = ">=1.4.4.3"
+__category__ = ["integrations", "appearance"]
+
+BOT_USERNAME = "m_nft_bot"
+PROFILE_START_PREFIX = "mnftprofile_"
+MINI_APP_URL = f"https://t.me/{BOT_USERNAME}?startapp=mnft"
+
+
+class MnftProfilePlugin(BasePlugin):
+    def on_plugin_load(self):
+        self.profile_item_id = self.add_menu_item(
+            MenuItemData(
+                menu_type=MenuItemType.PROFILE_ACTION_MENU,
+                text="Открыть MNFT-профиль",
+                on_click=self.open_profile,
+                icon="msg_gift",
+                priority=10,
+            )
+        )
+
+    def create_settings(self) -> List[Any]:
+        return [
+            Header(text="MNFT Profiles"),
+            Text(
+                text="Как работает",
+                subtext="Откройте профиль пользователя в Telegram и выберите «Открыть MNFT-профиль». Профиль появится в Mini App, если пользователь уже открывал её.",
+                icon="msg_info",
+            ),
+            Text(
+                text="Открыть MNFT Mini App",
+                subtext="Запустить бота в Telegram",
+                icon="msg_gift",
+                on_click=self.open_mini_app,
+            ),
+        ]
+
+    def open_mini_app(self, _view):
+        self._open_url(MINI_APP_URL)
+
+    def open_profile(self, menu_context: Dict[str, Any]):
+        try:
+            user = menu_context.get("user")
+            user_id = menu_context.get("userId")
+            if user_id is None and user is not None:
+                user_id = getattr(user, "id", None)
+
+            try:
+                numeric_id = int(user_id)
+            except (TypeError, ValueError):
+                self.logger.warning("Profile action did not provide a valid Telegram user id")
+                return
+
+            if numeric_id <= 0:
+                self.logger.warning("Profile action provided a non-positive Telegram user id")
+                return
+
+            url = f"https://t.me/{BOT_USERNAME}?startapp={PROFILE_START_PREFIX}{numeric_id}"
+            self._open_url(url, menu_context.get("context"))
+        except Exception:
+            self.logger.exception("Could not open the MNFT Mini App")
+
+    def _open_url(self, url: str, preferred_context=None):
+        context = preferred_context or ApplicationLoader.applicationContext
+        intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
