@@ -33,6 +33,22 @@
         return modal;
     }
 
+    function resolveNftImageUrl(value) {
+        const raw = String(value || '').trim();
+        if (!raw) return '';
+        try {
+            // GitHub Pages serves this project below /Mnft-bot/, so preserve the
+            // repository path when the API sends an absolute-looking /m_nft_image path.
+            const path = raw.startsWith('/') ? raw.slice(1) : raw;
+            const url = new URL(path, document.baseURI);
+            return url.origin === window.location.origin && /\\/m_nft_image\\//.test(url.pathname)
+                ? url.href
+                : '';
+        } catch (_error) {
+            return '';
+        }
+    }
+
     function renderProfile(profile) {
         const content = document.querySelector('#publicProfileModal .public-profile-content');
         const name = [profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
@@ -40,11 +56,14 @@
         const avatar = /^https:\/\//i.test(profile.photoUrl || '') ?
             `<img class="public-profile-avatar" src="${escapeHtml(profile.photoUrl)}" alt="" referrerpolicy="no-referrer">` :
             '<div class="public-profile-avatar" style="display:inline-flex;align-items:center;justify-content:center;font-size:38px">👤</div>';
-        const cards = (profile.nfts || []).map(nft => `
+        const cards = (profile.nfts || []).map(nft => {
+            const imageUrl = resolveNftImageUrl(nft.imageUrl);
+            return `
             <article class="public-profile-nft">
-                ${nft.imageUrl ? `<img src="${escapeHtml(nft.imageUrl)}" alt="">` : '<div style="flex:1;display:grid;place-items:center;font-size:34px">🎁</div>'}
+                ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="">` : '<div style="flex:1;display:grid;place-items:center;font-size:34px">🎁</div>'}
                 <span>${escapeHtml(nft.fullName || `${nft.collectionName || 'NFT'} #${nft.number}`)}</span>
-            </article>`).join('');
+            </article>`;
+        }).join('');
         content.innerHTML = `
             <header class="public-profile-head">${avatar}
                 <div class="public-profile-name">${escapeHtml(name)}</div>
