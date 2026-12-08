@@ -1,5 +1,6 @@
 (function () {
     let activeProfileHandler = null;
+    let startProfileHandled = false;
 
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -76,5 +77,18 @@
         window.socket.on('public_profile', activeProfileHandler);
         window.socket.emit('get_public_profile', { userId: numericId });
     };
-})();
+    // The Android client plugin opens the bot Mini App with this start parameter.
+    // Keep this namespace distinct from the numeric referral start parameters.
+    window.openPublicProfileFromStartParam = function () {
+        if (startProfileHandled) return;
+        const startParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param || '';
+        const match = /^mnftprofile_(\d{1,16})$/.exec(String(startParam));
+        if (!match) return;
 
+        const userId = Number(match[1]);
+        if (!Number.isSafeInteger(userId) || userId <= 0) return;
+        startProfileHandled = true;
+        window.openPublicProfile(userId);
+    };
+
+})();
