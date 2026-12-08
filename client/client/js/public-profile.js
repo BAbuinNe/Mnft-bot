@@ -41,7 +41,7 @@
             // repository path when the API sends an absolute-looking /m_nft_image path.
             const path = raw.startsWith('/') ? raw.slice(1) : raw;
             const url = new URL(path, document.baseURI);
-            return url.origin === window.location.origin && /\\/m_nft_image\\//.test(url.pathname)
+            return url.origin === window.location.origin && url.pathname.includes('/m_nft_image/')
                 ? url.href
                 : '';
         } catch (_error) {
