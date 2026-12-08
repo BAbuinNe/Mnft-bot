@@ -11,7 +11,7 @@ __id__ = "mnft_profile"
 __name__ = "MNFT Profiles"
 __description__ = "Open MNFT public profiles from Telegram profile actions"
 __author__ = "BAbuinNe"
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __icon__ = "exteraPlugins/1"
 __app_version__ = ">=12.5.1"
 __sdk_version__ = ">=1.4.4.3"
@@ -20,6 +20,7 @@ __category__ = ["integrations", "appearance"]
 BOT_USERNAME = "m_nft_bot"
 PROFILE_START_PREFIX = "mnftprofile_"
 MINI_APP_URL = f"https://t.me/{BOT_USERNAME}?startapp=mnft"
+PLUGIN_FILE_URL = "https://raw.githubusercontent.com/BAbuinNe/Mnft-bot/codex/mnft-profile-plugin-2026-12-08/client-plugins/mnft-profile/mnft_profile.plugin"
 
 
 class MnftProfilePlugin(BasePlugin):
@@ -48,10 +49,19 @@ class MnftProfilePlugin(BasePlugin):
                 icon="msg_gift",
                 on_click=self.open_mini_app,
             ),
+            Text(
+                text="Файл MNFT-плагина",
+                subtext="Открыть файл плагина по ссылке",
+                icon="msg_info",
+                on_click=self.open_plugin_file,
+            ),
         ]
 
     def open_mini_app(self, _view):
         self._open_url(MINI_APP_URL)
+
+    def open_plugin_file(self, _view):
+        self._open_url(PLUGIN_FILE_URL)
 
     def open_profile(self, menu_context: Dict[str, Any]):
         try:
