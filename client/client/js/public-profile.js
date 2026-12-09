@@ -54,13 +54,13 @@
         const name = [profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
             (profile.username ? `@${profile.username}` : `Пользователь ${profile.id}`);
         const avatar = /^https:\/\//i.test(profile.photoUrl || '') ?
-            `<img class="public-profile-avatar" src="${escapeHtml(profile.photoUrl)}" alt="" referrerpolicy="no-referrer">` :
+            `<img class="public-profile-avatar" src="${escapeHtml(profile.photoUrl)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">` :
             '<div class="public-profile-avatar" style="display:inline-flex;align-items:center;justify-content:center;font-size:38px">👤</div>';
         const cards = (profile.nfts || []).map(nft => {
             const imageUrl = resolveNftImageUrl(nft.imageUrl);
             return `
             <article class="public-profile-nft">
-                ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="">` : '<div style="flex:1;display:grid;place-items:center;font-size:34px">🎁</div>'}
+                ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="" loading="lazy" decoding="async">` : '<div style="flex:1;display:grid;place-items:center;font-size:34px">🎁</div>'}
                 <span>${escapeHtml(nft.fullName || `${nft.collectionName || 'NFT'} #${nft.number}`)}</span>
             </article>`;
         }).join('');
