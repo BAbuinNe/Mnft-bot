@@ -33,15 +33,7 @@ function initSocket(userData = {}) {
             const referrerId = /^\d{1,16}$/.test(startParam) ? startParam : undefined;
             const registration = { userId: user.id };
             if (referrerId) registration.referrerId = referrerId;
-            socket.emit('register_user', registration);
-            
-            socket.on('user_registered', async (data) => {
-                if (data.success) {
-                    console.log(`✅ User registered successfully`);
-                }
-            });
-            
-            // Подписываемся на курс валюты
+            socket.emit('register_user', registration);// Подписываемся на курс валюты
             socket.emit('subscribe_currency');
             socket.emit('get_currency_rate');
             if (user?.id) {
