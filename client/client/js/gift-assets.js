@@ -109,7 +109,7 @@
         if (artwork.type === 'animation') {
             return `<div class="${className} gift-art-animation" data-gift-animation="lol-pop" role="img" aria-label="${artwork.label}"></div>`;
         }
-        return `<img class="${className} gift-art-image" src="${artwork.src}" alt="${artwork.label}" loading="lazy">`;
+        return `<img class="${className} gift-art-image" src="${artwork.src}" alt="${artwork.label}" loading="lazy" decoding="async">`;
     }
 
     function mountGiftAnimations(root = document) {
