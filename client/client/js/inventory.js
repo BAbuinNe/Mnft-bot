@@ -325,7 +325,7 @@ async function getFilterContent(filterType) {
                 let imageHtml = collection.image_file_id ? 
                     `<div class="filter-item-image">
                         <img src="/m_nft_image/base/${collection.image_file_id}" 
-                             style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;">
+                             style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;" loading="lazy" decoding="async">
                      </div>` :
                     `<span style="font-size: 1.2em; margin-right: 8px;">🎴</span>`;
 
@@ -441,7 +441,7 @@ async function getFilterContent(filterType) {
                             <div class="filter-item-image" style="width: 40px; height: 40px; margin-right: 12px; overflow: hidden;">
                                 <img src="${imagePath}" 
                                      alt="${escapeHtml(model.name)}" 
-                                     style="width: 100%; height: 100%; object-fit: contain;">
+                                     style="width: 100%; height: 100%; object-fit: contain;" loading="lazy" decoding="async">
                             </div>
                         `;
                     } else {
@@ -501,7 +501,7 @@ async function getFilterContent(filterType) {
                 
                 let imageHtml = svgPath ?
                     `<div class="filter-item-image">
-                        <img src="${svgPath}" style="width: 25px; height: 25px; object-fit: contain;">
+                        <img src="${svgPath}" style="width: 25px; height: 25px; object-fit: contain;" loading="lazy" decoding="async">
                      </div>` :
                     `<span style="font-size: 1.2em; margin-right: 8px;">🎨</span>`;
                 
@@ -1531,7 +1531,7 @@ function generateNFTImageHTML(nft) {
             <div style="width: 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center;">
                 <img src="${modelImagePath}" 
                      alt="${nft.modelData.name}" 
-                     style="width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 2;">
+                     style="width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 2;" loading="lazy" decoding="async">
             </div>
         `;
     } else {
@@ -1541,7 +1541,7 @@ function generateNFTImageHTML(nft) {
         }
         
         if (typeof nft.image === 'string' && (nft.image.startsWith('/') || nft.image.startsWith('http'))) {
-            return `<img src="${nft.image}" alt="${nft.fullName}" style="width: 100%; height: 100%; object-fit: contain;">`;
+            return `<img src="${nft.image}" alt="${nft.fullName}" style="width: 100%; height: 100%; object-fit: contain;" loading="lazy" decoding="async">`;
         }
         
         return `<span style="font-size: 2em;">${nft.image || '🎴'}</span>`;
@@ -2009,12 +2009,35 @@ function refreshProfileFiltersCache() {
 }
 
 // Инициализация инвентаря
+let inventoryInitPromise = null;
+let inventoryInitialized = false;
+let inventoryConnectHandlerAttached = false;
 async function initInventory() {
-    await fetchCollections();
-    await loadInventoryItems();
-    updateActiveFilters();
-    refreshProfileFiltersCache();
-    setupFilterModalClickOutside();
+    if (!window.socket?.connected) {
+        if (window.socket && !inventoryConnectHandlerAttached) {
+            inventoryConnectHandlerAttached = true;
+            window.socket.once('connect', () => {
+                inventoryConnectHandlerAttached = false;
+                if (document.getElementById('profile')?.classList.contains('active')) initInventory();
+            });
+        }
+        return;
+    }
+    if (inventoryInitPromise) return inventoryInitPromise;
+    if (inventoryInitialized) return loadInventoryItems();
+    inventoryInitPromise = (async () => {
+        await fetchCollections();
+        await loadInventoryItems();
+        updateActiveFilters();
+        refreshProfileFiltersCache();
+        setupFilterModalClickOutside();
+        inventoryInitialized = true;
+    })();
+    try {
+        await inventoryInitPromise;
+    } finally {
+        inventoryInitPromise = null;
+    }
 }
 
 // Экспорт функций
