@@ -1,31 +1,55 @@
 let tonConnectUI, walletInfo;
+let tonConnectRuntimePromise = null;
+let tonConnectInitPromise = null;
 let walletBalance = 0;
 const TON_WALLET_ADDRESS_CLASSIK = 'YOUR_TON_WALLET_ADDRESS'; // Замените на ваш адрес
 
+function loadTonConnectRuntime() {
+    if (window.TON_CONNECT_UI?.TonConnectUI) return Promise.resolve();
+    if (tonConnectRuntimePromise) return tonConnectRuntimePromise;
+    tonConnectRuntimePromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js';
+        script.async = true;
+        script.onload = resolve;
+        script.onerror = () => {
+            tonConnectRuntimePromise = null;
+            reject(new Error('Не удалось загрузить TON Connect'));
+        };
+        document.head.appendChild(script);
+    });
+    return tonConnectRuntimePromise;
+}
+
 async function initTonConnect() {
-    try {
-        // Инициализируем TON Connect UI в скрытом контейнере
-        tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+    if (tonConnectUI) return tonConnectUI;
+    if (tonConnectInitPromise) return tonConnectInitPromise;
+    tonConnectInitPromise = (async () => {
+        await loadTonConnectRuntime();
+        const TonConnectUI = window.TON_CONNECT_UI?.TonConnectUI;
+        if (!TonConnectUI) throw new Error('TON Connect UI unavailable');
+        tonConnectUI = new TonConnectUI({
             manifestUrl: 'https://babuinne.github.io/Mnft-bot/tonconnect-manifest.json',
-            buttonRootId: 'tonconnect-ui', // Используем скрытый контейнер
+            buttonRootId: 'tonconnect-ui',
             actionsConfiguration: { twaReturnUrl: 'https://t.me/FternStarsBot/app' }
         });
-
         const connected = await tonConnectUI.connected;
-        if (connected) {
-            updateWalletUI(connected);
-        }
+        if (connected) updateWalletUI(connected);
         tonConnectUI.onStatusChange(wallet => updateWalletUI(wallet));
-
-        // Инициализируем кастомную кнопку
         initCustomWalletButton();
-
         setInterval(() => {
             if (walletInfo) fetchWalletBalance(walletInfo);
         }, 30000);
+        return tonConnectUI;
+    })();
+    try {
+        return await tonConnectInitPromise;
     } catch (error) {
         console.error('TON Connect init error:', error);
         createFallbackButton();
+        return null;
+    } finally {
+        tonConnectInitPromise = null;
     }
 }
 
@@ -52,7 +76,7 @@ function initCustomWalletButton() {
 
 async function connectWallet() {
     try {
-        // Открываем модальное окно выбора кошелька
+        if (!tonConnectUI && !(await initTonConnect())) return;
         await tonConnectUI.openModal();
     } catch (error) {
         console.error('Ошибка подключения кошелька:', error);
