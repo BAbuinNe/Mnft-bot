@@ -8,9 +8,11 @@ let homeConfig = {
 let homeFiltersSnapshot = null;
 
 let homeLoadInProgress = false;
+let homeListenersAttached = false;
+let homeConnectHandlerAttached = false;
 let homeRequestTimeout = null;
 let lastHomeRequestTime = 0;
-const HOME_REQUEST_DEBOUNCE_DELAY = 300;
+const HOME_REQUEST_DEBOUNCE_DELAY = 150;
 
 // Функции для работы с фильтрами
 function selectFilter(filterType) {
@@ -442,7 +444,7 @@ function displayAvailableNFTs(nfts) {
                 </div>
                     
                 <div class="inventory-item-image" style="background: ${rarityColor};">
-                    ${window.giftArtworkMarkup?.(nft, 'nft-image') || `<img src="${nft.image || '🎴'}" alt="${nft.fullName}" class="nft-image" style="width: 100%; height: 100%; object-fit: contain; font-size: 2em; text-align: center; line-height: 100px;">`}
+                    ${window.giftArtworkMarkup?.(nft, 'nft-image') || `<img src="${nft.image || '🎴'}" alt="${nft.fullName}" class="nft-image" style="width: 100%; height: 100%; object-fit: contain; font-size: 2em; text-align: center; line-height: 100px;" loading="lazy" decoding="async">`}
                 </div>
                 <div class="inventory-item-info" style="background: linear-gradient(to top, rgba(0,0,0,0.4), transparent 30px), ${rarityColor};">
                     <h4 class="nft-name">${nft.fullName || 'NFT #' + (nft.number || '?')}</h4>
@@ -773,7 +775,7 @@ async function getHomeCategoryContent() {
                         <img src="/m_nft_image/base/${collection.image_file_id}" 
                              alt="${escapeHtml(collection.name)}" 
                              onerror="this.style.display='none'; this.parentNode.innerHTML='🎴';"
-                             style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;">
+                             style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;" loading="lazy" decoding="async">
                     </div>
                 `;
             } else {
@@ -910,15 +912,19 @@ function selectHomeFilterItem(filterType, filterId, filterName) {
 
 // Инициализация главной страницы
 function initHome() {
-    console.log('🏠 Инициализация главной страницы');
-    homeLoadInProgress = false;
     updateHomeBalance();
     updateHomeFilterDisplay();
-    setTimeout(() => {
-        loadHomeGifts();
-    }, 100);
-    
     setupHomeListeners();
+
+    if (window.socket?.connected) {
+        loadHomeGifts();
+    } else if (window.socket && !homeConnectHandlerAttached) {
+        homeConnectHandlerAttached = true;
+        window.socket.once('connect', () => {
+            homeConnectHandlerAttached = false;
+            if (document.getElementById('home')?.classList.contains('active')) loadHomeGifts();
+        });
+    }
 }
 
 // Обновление баланса на главной странице
@@ -931,6 +937,8 @@ function updateHomeBalance() {
 
 // Настройка обработчиков событий для главной страницы
 function setupHomeListeners() {
+    if (homeListenersAttached) return;
+    homeListenersAttached = true;
     // Обновляем баланс при его изменении
     if (window.updateStarsBalance) {
         const originalUpdateStarsBalance = window.updateStarsBalance;
