@@ -23,6 +23,10 @@ let lastBackgroundsFetch = 0;
 const CACHE_TTL = 5 * 60 * 1000; // 5 минут кэширования
 
 let marketLoadInProgress = false;
+let marketInitPromise = null;
+let marketInitialized = false;
+let marketListenersAttached = false;
+let marketConnectHandlerAttached = false;
 let marketRequestTimeout = null;
 let lastRequestTime = 0;
 const REQUEST_DEBOUNCE_DELAY = 300;
@@ -538,18 +542,35 @@ function buyNFT(nftId, price, event) {
 
 // Инициализация маркета
 async function initMarket() {
-    try {
-        // При входе в маркет обновляем кэш (если нужно)
-        refreshAllFiltersCache(); 
+    if (!window.socket?.connected) {
+        if (window.socket && !marketConnectHandlerAttached) {
+            marketConnectHandlerAttached = true;
+            window.socket.once('connect', () => {
+                marketConnectHandlerAttached = false;
+                initMarket();
+            });
+        }
+        return;
+    }
+    if (marketInitPromise) return marketInitPromise;
+    if (marketInitialized) return loadMarketItems();
+
+    marketInitPromise = (async () => {
+        refreshAllFiltersCache();
         await loadMarketItems();
         updateMarketActiveFilters();
         updateModelCardState();
         updateMarketBalance();
         setupMarketListeners();
         setupSectionChangeListener();
-        console.log('✅ Маркет инициализирован');
+        marketInitialized = true;
+    })();
+    try {
+        await marketInitPromise;
     } catch (error) {
         console.error('❌ Ошибка инициализации маркета:', error);
+    } finally {
+        marketInitPromise = null;
     }
 }
 
@@ -563,6 +584,8 @@ function refreshAllFiltersCache() {
 
 
 function setupMarketListeners() {
+    if (marketListenersAttached || !window.socket) return;
+    marketListenersAttached = true;
     if (window.socket) {
         // Обновление маркета при изменениях
         window.socket.on('market_updated', () => {
@@ -697,7 +720,7 @@ async function getMarketCollectionsContent() {
                         <img src="/m_nft_image/base/${collection.image_file_id}" 
                              alt="${escapeHtml(collection.name)}" 
                              onerror="this.style.display='none'; this.parentNode.innerHTML='🎴';"
-                             style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;">
+                             style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;" loading="lazy" decoding="async">
                     </div>
                 `;
             } else {
@@ -1128,7 +1151,7 @@ async function getMarketPatternContent() {
                         <img src="${svgPath}" 
                              alt="${pattern.name}" 
                              onerror="this.style.display='none'; this.parentNode.innerHTML='🎨';"
-                             style="width: 25px; height: 25px; object-fit: contain;">
+                             style="width: 25px; height: 25px; object-fit: contain;" loading="lazy" decoding="async">
                     </div>
                 `;
             } else {
@@ -1478,7 +1501,7 @@ async function getMarketModelContent() {
                             <img src="${imagePath}" 
                                  alt="${escapeHtml(model.name)}" 
                                  onerror="this.style.display='none'; this.parentNode.innerHTML='🖼️';"
-                                 style="width: 35px; height: 35px; object-fit: contain;">
+                                 style="width: 35px; height: 35px; object-fit: contain;" loading="lazy" decoding="async">
                         </div>
                     `;
                 } else {
