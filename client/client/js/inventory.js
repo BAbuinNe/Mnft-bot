@@ -702,7 +702,8 @@ async function fetchCollections(forceRefresh = false) {
                 });
             });
         } else {
-            const response = await fetch('/api/collections');
+            const response = await fetch('https://mnft-bot-backend.vercel.app/api/collections');
+            if (!response.ok) throw new Error(`Collections HTTP ${response.status}`);
             const data = await response.json();
             collections = data.success ? data.collections : [];
         }
