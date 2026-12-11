@@ -30,7 +30,6 @@ async function initTonConnect() {
         if (!TonConnectUI) throw new Error('TON Connect UI unavailable');
         tonConnectUI = new TonConnectUI({
             manifestUrl: 'https://babuinne.github.io/Mnft-bot/tonconnect-manifest.json',
-            buttonRootId: 'tonconnect-ui',
             actionsConfiguration: { twaReturnUrl: 'https://t.me/FternStarsBot/app' }
         });
         const connected = await tonConnectUI.connected;
@@ -46,7 +45,7 @@ async function initTonConnect() {
         return await tonConnectInitPromise;
     } catch (error) {
         console.error('TON Connect init error:', error);
-        createFallbackButton();
+        updateWalletUI(null);
         return null;
     } finally {
         tonConnectInitPromise = null;
