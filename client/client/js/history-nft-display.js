@@ -1,3 +1,13 @@
+function getRarityColorForHistory(rarity) {
+    const colors = {
+        'Легендарный': '#a6953c',
+        'Эпический': '#7154ac',
+        'Редкий': '#3a54a4',
+        'Обычный': '#808080'
+    };
+    return colors[rarity] || '#808080';
+}
+
 // Функция для отображения NFT в истории с поддержкой улучшений
 function displayNFTImageForHistory(nft, options = {}) {
     const defaultOptions = {
