@@ -1,0 +1,10 @@
+.profile-orbit{position:relative;width:min(100%,360px);height:145px;margin:0 auto 2px;isolation:isolate}
+.profile-orbit>.avatar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;box-shadow:0 6px 20px #0005}
+.profile-bubbles{position:absolute;inset:0;pointer-events:none}
+.profile-bubble{position:absolute;left:var(--x);top:var(--y);width:clamp(43px,13vw,56px);height:clamp(43px,13vw,56px);padding:5px;border:1px solid #ffffff72;border-radius:50%;background:radial-gradient(circle at 30% 20%,#ffffff9c 0%,#d1a5ff55 27%,#7458a788 72%,#ffffff30 100%);box-shadow:inset 0 2px 6px #ffffff80,inset 0 -7px 12px #371c6380,0 5px 12px #0005;backdrop-filter:blur(3px);pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%);animation:profile-bubble-drift 4s ease-in-out infinite alternate;animation-delay:var(--delay)}
+.profile-bubble:nth-child(even){animation-duration:5.2s}
+.profile-bubble img,.profile-bubble .gift-artwork{width:100%;height:100%;object-fit:contain}
+.profile-bubble:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@keyframes profile-bubble-drift{from{transform:translate(-50%,-50%) translate3d(-4px,3px,0)}to{transform:translate(-50%,-50%) translate3d(5px,-5px,0)}}
+@media(max-width:360px){.profile-orbit{height:135px}.profile-bubble{width:43px;height:43px}}
+@media(prefers-reduced-motion:reduce){.profile-bubble{animation:none}}
