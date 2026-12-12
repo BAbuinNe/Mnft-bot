@@ -30,6 +30,7 @@
                connect-src *;
                style-src * 'unsafe-inline';
                img-src * data: blob:;">
+    <link rel="stylesheet" href="css/profile-bubbles.css?v=20261212-1">
 </head>
 <body>
     <div id="app">
@@ -39,7 +40,7 @@
             <div id="profile" class="section">
                 <div class="profile-header">
                     <div class="avatar-background"></div>
-                    <div class="avatar">
+                    <div class="profile-orbit"><div class="profile-bubbles" aria-label="Ваши NFT"></div><div class="avatar">
                         <img id="userAvatar" src="" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: none;">
                         <span id="avatarFallback">👤</span>
                     </div>
@@ -487,6 +488,7 @@
     <script defer src="js/purchase-manager.js"></script>
     <script defer src="js/upgrade.js?v=20261119-upgrade1"></script>
     <script defer src="js/rating.js"></script>
+    <script defer src="js/profile-bubbles.js?v=20261212-1"></script>
     <script defer src="js/public-profile.js?v=20261208-nft-paths1"></script>
     <script defer src="js/level-modal.js"></script>
 </body>
