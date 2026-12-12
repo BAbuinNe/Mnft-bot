@@ -92,6 +92,7 @@ function initSocket(userData = {}) {
     socket.on('user_nfts', (data) => {
         if (data.success) {
             window.cachedUserNFTs = data.nfts;
+            window.renderProfileBubbles?.(data.nfts);
             
             if (window.loadInventoryItems) {
                 window.loadInventoryItems();
