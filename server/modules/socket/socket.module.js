@@ -20,7 +20,7 @@ export class SocketModule {
             holders: { data: null, timestamp: 0 },
             referrals: { data: null, timestamp: 0 }
         };
-        this.CACHE_TTL = 3600000; // 60 секунд
+        this.CACHE_TTL = 60000; // 60 секунд
         
         this.currencyService = new CurrencyService(redisClient);
         this.nftService = new NFTService(db);
