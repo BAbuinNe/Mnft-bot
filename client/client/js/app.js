@@ -43,25 +43,15 @@ async function initApp() {
     });
     updateUI();
     setupBalanceListeners();
+    setupInventoryMarketListener();
     
-    // 2. Подождите немного чтобы socket подключился
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // 3. Затем инициализируем главную страницу
-    if (window.initHome) {
-        await window.initHome();
-    }
-    
-    // 4. Показываем главную страницу
+    // Show the shell immediately; data loads when the socket is ready.
     showSection('home');
     
     // 5. Остальная инициализация в фоне
     setTimeout(() => {
         createDepositModal();
-        initTonConnect();
-        initInventory();
         initProfileHistory();
-        setupMarketListeners();
         
         // Инициализация модалки улучшения
         if (window.initUpgradeModal) {
@@ -71,21 +61,12 @@ async function initApp() {
         if (window.initReferralProgram) {
             window.initReferralProgram();
         }
-        if (window.initMarket) {
-            window.initMarket();
-        }
         if (window.initGlobalHistory) {
             window.initGlobalHistory();
         }
-        if (window.initRating) {  // <-- Добавить эту строку
-            window.initRating();   // <-- Добавить эту строку
-        }
     }, 100);
     
-    // Пытаемся получить текущий баланс
-    if (socket && socket.connected && user?.id) {
-        socket.emit('register_user', { userId: user.id });
-    }
+    // Socket connect handles registration once; do not send a duplicate request.
 
     // После небольшой задержки, если socket еще не подключился
     setTimeout(() => {
@@ -95,30 +76,15 @@ async function initApp() {
     }, 2000);
 }
 
-function setupMarketListeners() {
-    if (window.socket) {
-        window.socket.on('market_updated', () => {
-            console.log('🔄 Обновление маркета - перезагрузка данных');
-
-            // Перезагружаем маркет
-            if (window.loadMarketItems) {
-                window.loadMarketItems();
-            }
-
-            // Также перезагружаем инвентарь чтобы обновить статус "На продаже"
-            if (window.loadInventoryItems && document.getElementById('profile')?.classList.contains('active')) {
-                window.loadInventoryItems();
-            }
-        });
-
-        window.socket.on('balance_updated', (data) => {
-            if (data.userId === window.Telegram?.WebApp?.initDataUnsafe?.user?.id) {
-                window.appState.starsBalance = data.newBalance;
-                updateStarsBalance();
-                updateMarketBalance();
-            }
-        });
-    }
+let appMarketListenersAttached = false;
+function setupInventoryMarketListener() {
+    if (appMarketListenersAttached || !window.socket) return;
+    appMarketListenersAttached = true;
+    window.socket.on('market_updated', () => {
+        if (window.loadInventoryItems && document.getElementById('profile')?.classList.contains('active')) {
+            window.loadInventoryItems();
+        }
+    });
 }
 
 function refreshUserData() {
@@ -405,17 +371,20 @@ function showSection(sectionId) {
         }
     }
     
-    // Загружаем данные в зависимости от секции
-    if (sectionId === 'profile' && window.loadInventoryItems) {
-        window.loadInventoryItems();
-    } else if (sectionId === 'market' && window.loadMarketItems) {
-        window.loadMarketItems();
+    // Initialize heavy sections only when the user opens them.
+    if (sectionId === 'profile') {
+        if (window.initInventory) window.initInventory();
+        else window.loadInventoryItems?.();
+    } else if (sectionId === 'market') {
+        if (window.initMarket) window.initMarket();
+        else window.loadMarketItems?.();
     } else if (sectionId === 'history' && window.loadGlobalSalesHistory) {
         window.loadGlobalSalesHistory();
     } else if (sectionId === 'home' && window.initHome) {
         window.initHome();
-    } else if (sectionId === 'rating' && window.loadRatingData) {
-        window.loadRatingData();
+    } else if (sectionId === 'rating') {
+        if (window.initRating) window.initRating();
+        else window.loadRatingData?.();
     }
     
     vibrate(1);
@@ -1199,16 +1168,7 @@ function calculateLevelProgress(spent) {
 document.addEventListener('DOMContentLoaded', () => {
     initApp();
     updateHeaderColors();
-    setTimeout(() => {
-        if (window.initInventory) {
-            window.initInventory();
-        }
-    }, 250);
-    // Инициализация маркета
-    if (window.initMarket) {
-        window.initMarket();
-    }
-    setTimeout(updateWornNFTBadge, 1000);
+setTimeout(updateWornNFTBadge, 1000);
 });
 
 window.openBalanceModal = openBalanceModal;

@@ -1,5 +1,6 @@
 (function () {
     let activeProfileHandler = null;
+    let startProfileHandled = false;
 
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -32,18 +33,37 @@
         return modal;
     }
 
+    function resolveNftImageUrl(value) {
+        const raw = String(value || '').trim();
+        if (!raw) return '';
+        try {
+            // GitHub Pages serves this project below /Mnft-bot/, so preserve the
+            // repository path when the API sends an absolute-looking /m_nft_image path.
+            const path = raw.startsWith('/') ? raw.slice(1) : raw;
+            const url = new URL(path, document.baseURI);
+            return url.origin === window.location.origin && url.pathname.includes('/m_nft_image/')
+                ? url.href
+                : '';
+        } catch (_error) {
+            return '';
+        }
+    }
+
     function renderProfile(profile) {
         const content = document.querySelector('#publicProfileModal .public-profile-content');
         const name = [profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
             (profile.username ? `@${profile.username}` : `Пользователь ${profile.id}`);
         const avatar = /^https:\/\//i.test(profile.photoUrl || '') ?
-            `<img class="public-profile-avatar" src="${escapeHtml(profile.photoUrl)}" alt="" referrerpolicy="no-referrer">` :
+            `<img class="public-profile-avatar" src="${escapeHtml(profile.photoUrl)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">` :
             '<div class="public-profile-avatar" style="display:inline-flex;align-items:center;justify-content:center;font-size:38px">👤</div>';
-        const cards = (profile.nfts || []).map(nft => `
+        const cards = (profile.nfts || []).map(nft => {
+            const imageUrl = resolveNftImageUrl(nft.imageUrl);
+            return `
             <article class="public-profile-nft">
-                ${nft.imageUrl ? `<img src="${escapeHtml(nft.imageUrl)}" alt="">` : '<div style="flex:1;display:grid;place-items:center;font-size:34px">🎁</div>'}
+                ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="" loading="lazy" decoding="async">` : '<div style="flex:1;display:grid;place-items:center;font-size:34px">🎁</div>'}
                 <span>${escapeHtml(nft.fullName || `${nft.collectionName || 'NFT'} #${nft.number}`)}</span>
-            </article>`).join('');
+            </article>`;
+        }).join('');
         content.innerHTML = `
             <header class="public-profile-head">${avatar}
                 <div class="public-profile-name">${escapeHtml(name)}</div>
@@ -76,5 +96,18 @@
         window.socket.on('public_profile', activeProfileHandler);
         window.socket.emit('get_public_profile', { userId: numericId });
     };
-})();
+    // The Android client plugin opens the bot Mini App with this start parameter.
+    // Keep this namespace distinct from the numeric referral start parameters.
+    window.openPublicProfileFromStartParam = function () {
+        if (startProfileHandled) return;
+        const startParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param || '';
+        const match = /^mnftprofile_(\d{1,16})$/.exec(String(startParam));
+        if (!match) return;
 
+        const userId = Number(match[1]);
+        if (!Number.isSafeInteger(userId) || userId <= 0) return;
+        startProfileHandled = true;
+        window.openPublicProfile(userId);
+    };
+
+})();
