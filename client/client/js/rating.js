@@ -53,7 +53,7 @@ function loadRatingData() {
     
     if (cache.data && (now - cache.timestamp) < CLIENT_CACHE_TTL) {
         console.log(`📦 Используем кэшированные данные для ${ratingState.currentMode}`);
-        renderRating(cache.data);
+        renderRating(cache.data, ratingState.currentMode, true);
     } else {
         console.log(`🔄 Запрашиваем свежие данные для ${ratingState.currentMode}`);
         if (ratingState.currentMode === 'holders') {
@@ -64,10 +64,16 @@ function loadRatingData() {
     }
 }
 
-function renderRating(response) {
+function renderRating(response, mode = ratingState.currentMode, fromCache = false) {
     console.log('📊 renderRating получил:', response);
     
-    const data = response.data || response;
+    const rows = response.data || response;
+    if (!Array.isArray(rows)) return;
+    const data = rows.map(row => {
+        const avatar = row.avatarUrl || row.photoUrl || '';
+        const valid = /^https:\/\//i.test(avatar);
+        return {...row, hasAvatar: valid, avatarUrl: valid ? avatar.replace(/"/g, '%22') : ''};
+    });
     console.log(`📊 Данные для ${ratingState.currentMode}:`, data);
     
     const podiumContainer = document.getElementById('ratingPodium');
@@ -75,14 +81,13 @@ function renderRating(response) {
     
     if (!podiumContainer || !listContainer) return;
 
-    ratingState.cache[ratingState.currentMode] = {
-        data: data,
-        timestamp: Date.now()
-    };
+    if (!Array.isArray(data)) return;
+    if (!fromCache) ratingState.cache[mode] = {data, timestamp: Date.now()};
+    if (mode !== ratingState.currentMode) return;
 
     if (!data || data.length === 0) {
         podiumContainer.innerHTML = '';
-        listContainer.innerHTML = '';
+        listContainer.textContent = 'Пока нет участников';
         return;
     }
 
@@ -91,15 +96,14 @@ function renderRating(response) {
         const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         }[char]));
+        if (user.username) return escapeHtml('@' + user.username.replace(/^@/, ''));
         if (user.firstName && user.lastName) {
             return escapeHtml(`${user.firstName} ${user.lastName}`);
         }
         if (user.firstName) {
             return escapeHtml(user.firstName);
         }
-        if (user.username) {
-            return escapeHtml(`@${user.username}`);
-        }
+
         return `User ${escapeHtml(user.id)}`;
     };
 
@@ -135,7 +139,7 @@ function renderRating(response) {
         
         return `
             <div class="first-place-crown" onclick="event.stopPropagation(); window.open('${crownLink}', '_blank')">
-                <img src="/m_nft_image/gift.png" 
+                <img src="m_nft_image/gift.png"
                      alt="Crown" 
                      class="crown-image"
                      onerror="this.style.display='none'; this.parentElement.innerHTML='👑'; this.parentElement.classList.add('crown-fallback');" loading="lazy" decoding="async">

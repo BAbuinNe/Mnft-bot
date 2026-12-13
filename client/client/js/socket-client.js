@@ -63,7 +63,7 @@ function initSocket(userData = {}) {
             // Добавляем путь к картинке уровня, если его нет
             if (window.appState.userData && !window.appState.userData.levelImage) {
                 const level = window.appState.userData.level || 1;
-                window.appState.userData.levelImage = `/m_nft_image/lvl/${level}.png`;
+                window.appState.userData.levelImage = `m_nft_image/lvl/${level}.png`;
             }
 
             if (window.updateUI) window.updateUI();
@@ -213,14 +213,14 @@ function initSocket(userData = {}) {
     socket.on('top_holders_data', (response) => {
         console.log('🏆 Получены данные топ холдеров:', response.cached ? '(из кэша)' : '(свежие)');
         if (typeof window.renderRating === 'function') {
-            window.renderRating(response);
+            window.renderRating(response, 'holders');
         }
     });
     
     socket.on('top_referrers_data', (response) => {
         console.log('👥 Получены данные топ рефералов:', response.cached ? '(из кэша)' : '(свежие)');
         if (typeof window.renderRating === 'function') {
-            window.renderRating(response);
+            window.renderRating(response, 'referrals');
         }
     });
 
@@ -240,7 +240,10 @@ function initSocket(userData = {}) {
     });
 
     socket.on('connect_error', (error) => {
-        console.error('❌ Connection error:', error);
+        const grid = document.getElementById('homeGiftsGrid');
+        if (grid) grid.textContent = !tg?.initData || error.message === 'Telegram authentication required'
+            ? 'Откройте приложение заново через кнопку бота в Telegram'
+            : 'Нет связи с сервером. Пробуем подключиться снова…';
     });
 
     window.socket = socket;

@@ -44,7 +44,7 @@
         if (!/\.(png|webp|jpe?g|avif)$/i.test(parts[lastIndex])) {
             parts[lastIndex] += parts[0] === 'Cars' ? '.webp' : '.PNG';
         }
-        return '/m_nft_image/' + parts.map(encodeURIComponent).join('/');
+        return 'm_nft_image/' + parts.map(encodeURIComponent).join('/');
     }
 
     async function fetchNFTModels() {

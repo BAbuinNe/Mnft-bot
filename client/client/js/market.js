@@ -277,7 +277,7 @@ function displayMarketNFTs(nfts) {
         
         // Получаем паттерн если есть
         const patternHtml = (isUpgraded && nft.patternData && nft.patternData.file_name) 
-            ? getNFTCardFullPattern(`/m_nft_image/patterns/${nft.patternData.file_name}.svg`, 
+            ? getNFTCardFullPattern(`m_nft_image/patterns/${nft.patternData.file_name}.svg`,
                             nft.backgroundData?.back_0)
             : '';
 
@@ -717,7 +717,7 @@ async function getMarketCollectionsContent() {
             if (collection.image_file_id) {
                 imageHtml = `
                     <div class="filter-item-image">
-                        <img src="/m_nft_image/base/${collection.image_file_id}" 
+                        <img src="m_nft_image/base/${collection.image_file_id}"
                              alt="${escapeHtml(collection.name)}" 
                              onerror="this.style.display='none'; this.parentNode.innerHTML='🎴';"
                              style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;" loading="lazy" decoding="async">
@@ -1142,7 +1142,7 @@ async function getMarketPatternContent() {
             const isSelected = marketFilters.pattern.includes(patternId);
             
             const svgPath = pattern.file_name ? 
-                `/m_nft_image/patterns/${pattern.file_name}.svg` : null;
+                `m_nft_image/patterns/${pattern.file_name}.svg` : null;
             
             let imageHtml = '';
             if (svgPath) {

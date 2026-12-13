@@ -30,7 +30,7 @@ async function initApp() {
     initTheme();
     
     if (tg && tg.platform !== 'unknown') {
-        tg.requestFullscreen?.();
+        if (tg.isVersionAtLeast?.('8.0')) tg.requestFullscreen?.();
         setTimeout(() => tg.expand(), 50);
     }
     
@@ -46,7 +46,8 @@ async function initApp() {
     setupInventoryMarketListener();
     
     // Show the shell immediately; data loads when the socket is ready.
-    showSection('home');
+    if (document.querySelector('#home.active')) window.initHome();
+    else showSection('home');
     
     // 5. Остальная инициализация в фоне
     setTimeout(() => {
@@ -152,7 +153,7 @@ function updateUI() {
         // Добавляем путь к картинке уровня, если его нет
         if (!appState.userData.levelImage) {
             const level = appState.userData.level || 1;
-            appState.userData.levelImage = `/m_nft_image/lvl/${level}.png`;
+            appState.userData.levelImage = `m_nft_image/lvl/${level}.png`;
         }
         
         // Вызываем обновление уровня
@@ -557,7 +558,7 @@ async function updateWornNFTBadge() {
             
             // УЗОР
             if (wornNFT.pattern_id && wornNFT.pattern_file_name) {
-                const svgPath = `/m_nft_image/patterns/${wornNFT.pattern_file_name}.svg`;
+                const svgPath = `m_nft_image/patterns/${wornNFT.pattern_file_name}.svg`;
                 
                 const patternHtml = getProfileHeaderPattern(svgPath, wornNFT.back_0);
                 
@@ -571,7 +572,7 @@ async function updateWornNFTBadge() {
         } else {
             // Сбрасываем фон на стандартный
             profileHeader.style.background = '';
-            profileHeader.style.background = 'var(--background-dark)';
+
         }
     }
     
@@ -678,7 +679,7 @@ async function updateWornNFTBadge() {
             const modelPath = window.getModelImagePath(wornNFT.collection_name || wornNFT.collectionName, wornNFT.model_file_name);
             iconDiv.innerHTML = `<img src="${modelPath}" alt="Worn NFT">`;
         } else {
-            const imagePath = wornNFT.collection_image ? `/m_nft_image/base/${wornNFT.collection_image}` : null;
+            const imagePath = wornNFT.collection_image ? `m_nft_image/base/${wornNFT.collection_image}` : null;
             if (imagePath) {
                 iconDiv.innerHTML = `<img src="${imagePath}" alt="Worn NFT">`;
             } else {
@@ -839,6 +840,13 @@ function createSettingsMenu(event) {
         </div>
     `;
     
+    const plugin = document.createElement('a');
+    plugin.className = 'settings-menu-item';
+    plugin.textContent = 'Скачать MNFT Profiles · Android';
+    plugin.href = 'https://raw.githubusercontent.com/BAbuinNe/Mnft-bot/codex/mnft-profile-plugin-2026-12-08/client-plugins/mnft-profile/mnft_profile.plugin';
+    plugin.target = '_blank';
+    plugin.rel = 'noopener';
+    menu.append(plugin);
     // Добавляем меню в DOM
     document.body.appendChild(menu);
     
@@ -1070,7 +1078,7 @@ function handleEscapeKey(event) {
 function updateUserLevel() {
     const level = appState.userData?.level || 1;
     // Используем levelImage из userData или формируем путь сами
-    const levelImage = appState.userData?.levelImage || `/m_nft_image/lvl/${level}.png`;
+    const levelImage = appState.userData?.levelImage?.replace(/^\/m_nft_image\//,'m_nft_image/') || `m_nft_image/lvl/${level}.png`;
     
     // Обновляем уровень в отдельном блоке профиля
     const profileLevel = document.getElementById('profileLevel');

@@ -324,7 +324,7 @@ async function getFilterContent(filterType) {
 
                 let imageHtml = collection.image_file_id ? 
                     `<div class="filter-item-image">
-                        <img src="/m_nft_image/base/${collection.image_file_id}" 
+                        <img src="m_nft_image/base/${collection.image_file_id}"
                              style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;" loading="lazy" decoding="async">
                      </div>` :
                     `<span style="font-size: 1.2em; margin-right: 8px;">🎴</span>`;
@@ -497,7 +497,7 @@ async function getFilterContent(filterType) {
                 const isSelected = currentFilters.symbol.includes(patternId.toString());
                 
                 const svgPath = pattern.file_name ? 
-                    `/m_nft_image/patterns/${pattern.file_name}.svg` : null;
+                    `m_nft_image/patterns/${pattern.file_name}.svg` : null;
                 
                 let imageHtml = svgPath ?
                     `<div class="filter-item-image">
@@ -1250,7 +1250,8 @@ async function loadInventoryItems() {
             userNFTs = await new Promise((resolve, reject) => {
                 const timeoutId = setTimeout(() => {
                     console.log('⚠️ Таймаут загрузки инвентаря');
-                    resolve([]);
+                    window.socket.off('user_nfts_with_filters', handleResponse);
+                    reject(new Error('Сервер не ответил. Откройте профиль ещё раз.'));
                 }, 10000);
                 
                 const handleResponse = (data) => {
@@ -1265,10 +1266,13 @@ async function loadInventoryItems() {
                         
                         // Кэшируем NFT
                         window.cachedUserNFTs = data.nfts;
+                        if (!filterData.collection && !filterData.model && !filterData.background && !filterData.symbol && !filterData.sort) {
+                            window.renderProfileBubbles?.(data.nfts);
+                        }
                         resolve(data.nfts);
                     } else {
                         console.error('❌ Ошибка загрузки инвентаря:', data.error);
-                        resolve([]);
+                        reject(new Error('Не удалось получить подарки'));
                     }
                 };
                 
@@ -1308,7 +1312,7 @@ async function loadInventoryItems() {
                 .replace(/\s+#\s*\d+\s*$/, '')
                 .trim();
             const patternHtml = (isUpgraded && nft.patternData && nft.patternData.file_name) 
-                ? getNFTCardFullPatternProfile(`/m_nft_image/patterns/${nft.patternData.file_name}.svg`,
+                ? getNFTCardFullPatternProfile(`m_nft_image/patterns/${nft.patternData.file_name}.svg`,
                     nft.backgroundData?.back_0)
                 : '';
 
@@ -1346,7 +1350,7 @@ async function loadInventoryItems() {
             
             return `
                 <div class="inventory-item in" onclick="viewNFT(${nft.id})" 
-                     style="${cardBackgroundStyle} animation-delay: ${index * 0.05}s; position: relative;">
+                     style="${cardBackgroundStyle} animation-delay: ${Math.min(index, 6) * 0.025}s; position: relative;">
             
                     ${patternHtml}
             
@@ -1542,7 +1546,7 @@ function generateNFTImageHTML(nft) {
         }
         
         if (typeof nft.image === 'string' && (nft.image.startsWith('/') || nft.image.startsWith('http'))) {
-            return `<img src="${nft.image}" alt="${nft.fullName}" style="width: 100%; height: 100%; object-fit: contain;" loading="lazy" decoding="async">`;
+            return `<img src="${nft.image.replace(/^\/m_nft_image\//,'m_nft_image/')}" alt="${nft.fullName}" style="width: 100%; height: 100%; object-fit: contain;" loading="lazy" decoding="async">`;
         }
         
         return `<span style="font-size: 2em;">${nft.image || '🎴'}</span>`;
@@ -2027,10 +2031,8 @@ async function initInventory() {
     if (inventoryInitPromise) return inventoryInitPromise;
     if (inventoryInitialized) return loadInventoryItems();
     inventoryInitPromise = (async () => {
-        await fetchCollections();
         await loadInventoryItems();
         updateActiveFilters();
-        refreshProfileFiltersCache();
         setupFilterModalClickOutside();
         inventoryInitialized = true;
     })();

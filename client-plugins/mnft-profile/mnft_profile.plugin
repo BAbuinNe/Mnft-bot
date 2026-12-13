@@ -4,14 +4,37 @@ from android.content import Intent
 from android.net import Uri
 from org.telegram.messenger import ApplicationLoader
 from base_plugin import BasePlugin, MenuItemData, MenuItemType
-from ui.settings import Header, Text
+from ui.settings import Header, Text, EditText
+from base_plugin import MethodHook
+from hook_utils import find_class, get_private_field
+from android_utils import run_on_ui_thread
+from android.widget import FrameLayout, ImageView
+from android.view import Gravity
+from android.graphics import BitmapFactory
+from org.telegram.messenger import AndroidUtilities
+from concurrent.futures import ThreadPoolExecutor
+import re
+from urllib.request import urlopen
+
+
+class ProfileVisible(MethodHook):
+    def __init__(self, plugin):
+        super().__init__()
+        self.plugin = plugin
+
+    def after_hooked_method(self, param):
+        try:
+            self.plugin.decorate(param.thisObject)
+        except Exception:
+            self.plugin.logger.exception("Cannot draw MNFT on this client build")
+
 
 
 __id__ = "mnft_profile"
 __name__ = "MNFT Profiles"
 __description__ = "Open MNFT public profiles from Telegram profile actions"
 __author__ = "BAbuinNe"
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __icon__ = "exteraPlugins/1"
 __app_version__ = ">=12.5.1"
 __sdk_version__ = ">=1.4.4.3"
@@ -25,6 +48,14 @@ PLUGIN_FILE_URL = "https://raw.githubusercontent.com/BAbuinNe/Mnft-bot/codex/mnf
 
 class MnftProfilePlugin(BasePlugin):
     def on_plugin_load(self):
+        self.worker = ThreadPoolExecutor(max_workers=1)
+        self.bitmap = None
+        self.badge = None
+        self.enabled = True
+        self.hooks = []
+        profile = find_class("org.telegram.ui.ProfileActivity")
+        if profile:
+            self.hooks = self.hook_all_methods(profile, "onResume", ProfileVisible(self)) or []
         self.profile_item_id = self.add_menu_item(
             MenuItemData(
                 menu_type=MenuItemType.PROFILE_ACTION_MENU,
@@ -35,9 +66,70 @@ class MnftProfilePlugin(BasePlugin):
             )
         )
 
+    def remove_badge(self):
+        if self.badge is not None and self.badge.getParent() is not None:
+            self.badge.getParent().removeView(self.badge)
+        self.badge = None
+
+    def on_plugin_unload(self):
+        self.enabled = False
+        for hook in self.hooks:
+            hook.unhook()
+        self.worker.shutdown(wait=False, cancel_futures=True)
+        run_on_ui_thread(self.remove_badge)
+
+    def decorate(self, profile):
+        self.remove_badge()
+        uid = int(get_private_field(profile, "userId") or 0)
+        if not uid or uid != profile.getUserConfig().getClientUserId():
+            return
+        key = str(self.get_setting("gift_" + str(uid), "") or "").strip()
+        if not re.fullmatch(r"(?:m_nft_image/[A-Za-z0-9_-]+|assets/gifts)/[a-zA-Z0-9_%.-]+[.](?:png|webp|gif|jpe?g)", key, re.I):
+            return
+        root = profile.getFragmentView()
+        if root is None or not isinstance(root, FrameLayout):
+            return
+        badge = ImageView(root.getContext())
+        badge.setContentDescription("MNFT")
+        size = AndroidUtilities.dp(64)
+        params = FrameLayout.LayoutParams(size, size, Gravity.END | Gravity.TOP)
+        params.topMargin = AndroidUtilities.dp(94)
+        params.setMarginEnd(AndroidUtilities.dp(18))
+        self.badge = badge
+
+        def show(bitmap):
+            if self.enabled and self.badge is badge and bitmap is not None:
+                badge.setImageBitmap(bitmap)
+                root.addView(badge, params)
+
+        if self.bitmap and self.bitmap[0] == key:
+            show(self.bitmap[1])
+            return
+
+        def download():
+            try:
+                url = "https://babuinne.github.io/Mnft-bot/" + key
+                with urlopen(url, timeout=7) as response:
+                    data = response.read(4194305)
+                if len(data) > 4194304:
+                    return
+                opts = BitmapFactory.Options()
+                opts.inSampleSize = 3
+                bitmap = BitmapFactory.decodeByteArray(data, 0, len(data), opts)
+                if bitmap is not None:
+                    self.bitmap = (key, bitmap)
+                    run_on_ui_thread(lambda: show(bitmap))
+            except Exception:
+                self.logger.exception("Cannot load MNFT art")
+        self.worker.submit(download)
+
     def create_settings(self) -> List[Any]:
+        from org.telegram.messenger import UserConfig
+        uid = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId()
         return [
             Header(text="MNFT Profiles"),
+            EditText(key="gift_" + str(uid), hint="Код из пузыря MNFT", default=""),
+            Text(text="Витрина на этом устройстве", subtext="Скопируйте код подарка в Mini App, вставьте выше и откройте свой профиль заново. Очистите поле, чтобы убрать подарок."),
             Text(
                 text="Как работает",
                 subtext="Откройте профиль пользователя в Telegram и выберите «Открыть MNFT-профиль». Профиль появится в Mini App, если пользователь уже открывал её.",

@@ -8,3 +8,30 @@
 @keyframes profile-bubble-drift{from{transform:translate(-50%,-50%) translate3d(-4px,3px,0)}to{transform:translate(-50%,-50%) translate3d(5px,-5px,0)}}
 @media(max-width:360px){.profile-orbit{height:135px}.profile-bubble{width:43px;height:43px}}
 @media(prefers-reduced-motion:reduce){.profile-bubble{animation:none}}
+
+.profile-orbit{z-index:2;margin:16px auto 10px;height:176px}
+.profile-orbit>.avatar{margin:0}
+.profile-bubble{backdrop-filter:none;padding:7px;display:grid;place-items:center}
+.profile-bubble img{min-height:0;pointer-events:none}
+.gift-focus{margin:auto;padding:32px 20px 20px;background:none;border:0;text-align:center;color:white;overflow:visible}
+.gift-focus::backdrop{background:#080912b8;backdrop-filter:blur(8px)}
+.gift-focus .sphere{width:min(55vw,260px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 30% 16%,#fff9,transparent 23%),radial-gradient(circle,#50317755,#8556bc77 63%,#eacaff);box-shadow:inset 0 0 18px #e3c5ff93,0 12px 40px #0005}
+.sphere img{width:63%;height:63%;object-fit:contain}
+.gift-focus h3{margin:14px auto}
+.gift-focus button{display:block;color:white;background:#283344;border:1px solid #ffffff33;margin:8px auto;padding:10px 16px;border-radius:22px;font:inherit}
+.gift-focus .dismiss{position:absolute;top:0;right:4px;font-size:22px;padding:5px 12px}
+.gift-focus .details{background:#147cd1}
+#profile .inventory-item{content-visibility:auto;contain-intrinsic-size:auto 128px}
+#settingsMenu a{color:var(--text-primary);text-decoration:none;font-size:14px}
+
+#profile .profile-header{background:radial-gradient(ellipse at 50% 30%,#9255af,#5c367e);color:white}
+#profile .profile-header .profile-name{color:white}
+#profile .profile-filter-card-title{font-size:11px}
+#profile .profile-filter-card-content{padding-left:2px}
+#profile .profile-filter-card{padding-inline:6px}
+.profile-bubble:nth-child(3n){background-color:#f78747}
+.profile-bubble:nth-child(3n+1){background-color:#39c1cd}
+.profile-bubble:nth-child(3n+2){background-color:#91cc62}
+
+@media(max-width:440px){#profile .profile-filter-card-icon{width:24px;height:30px}}
+@media(max-width:365px){#profile .profile-filter-card-icon{display:none}}

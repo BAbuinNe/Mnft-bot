@@ -1,36 +1,62 @@
 (() => {
-    const positions = [[13,30],[28,14],[69,15],[87,32],[17,70],[36,82],[64,79],[83,70]];
-    const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char =>
-        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-    window.renderProfileBubbles = function (nfts) {
-        const orbit = document.querySelector('#profile .profile-orbit');
-        if (!orbit) return;
-        const layer = orbit.querySelector('.profile-bubbles');
-        if (!layer) return;
-        const visible = (Array.isArray(nfts) ? nfts : []).filter(nft => Number.isSafeInteger(Number(nft.id)) && Number(nft.id) > 0).slice(0, positions.length);
-        layer.replaceChildren();
-        visible.forEach((nft, index) => {
-            const bubble = document.createElement('button');
-            bubble.type = 'button';
-            bubble.className = 'profile-bubble';
-            bubble.style.setProperty('--x', positions[index][0] + '%');
-            bubble.style.setProperty('--y', positions[index][1] + '%');
-            bubble.style.setProperty('--delay', (-index * 0.6) + 's');
-            bubble.setAttribute('aria-label', 'Открыть ' + (nft.fullName || nft.collectionName || 'NFT'));
-            bubble.addEventListener('click', () => window.viewNFT?.(Number(nft.id)));
-            const art = document.createElement('span');
-            art.className = 'profile-bubble-art';
-            // The inventory renderer already handles upgraded models and gift artwork.
-            if (typeof window.generateNFTImageHTML === 'function') {
-                art.innerHTML = window.generateNFTImageHTML(nft);
-            } else {
-                art.textContent = '🎁';
+    const layer = document.querySelector('#profile .profile-bubbles');
+    const slots = [[12,39],[25,17],[72,17],[88,39],[16,74],[36,82],[64,82],[84,74]];
+    function preview(button, nft) {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'gift-focus';
+        dialog.innerHTML = '<button aria-label="Закрыть" class="dismiss">×</button><div class="sphere"></div><h3></h3><button class="details">Открыть карточку</button>';
+        dialog.querySelector('.sphere').append(button.firstChild.cloneNode(true));
+        dialog.querySelector('h3').textContent = nft.fullName || nft.collectionName;
+        dialog.querySelector('.dismiss').onclick = () => dialog.close();
+        dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
+        dialog.querySelector('.details').onclick = () => {
+            dialog.close();
+            window.viewNFT(Number(nft.id));
+        };
+        const src = button.querySelector('img')?.src;
+        if (src) {
+            const url = new URL(src);
+            const path = url.pathname.match(/(?:m_nft_image|assets\/gifts)\/[\w%./-]+\.(?:png|webp|gif|jpe?g)$/i);
+            if (path && url.origin === location.origin) {
+                const copy = document.createElement('button');
+                copy.textContent = 'Скопировать код для плагина';
+                copy.onclick = async () => {
+                    try {
+                        await navigator.clipboard.writeText(path[0]);
+                        copy.textContent = 'Вставьте код в MNFT Profiles';
+                    } catch {
+                        window.prompt('Скопируйте код в MNFT Profiles', path[0]);
+                    }
+                };
+                dialog.append(copy);
             }
-            bubble.appendChild(art);
-            layer.appendChild(bubble);
-        });
+        }
+        dialog.onclose = () => dialog.remove();
+        document.body.append(dialog);
+        dialog.showModal();
+    }
+    window.renderProfileBubbles = function (nfts) {
+        if (!layer) return;
+        layer.replaceChildren();
+        const gifts = (nfts || []).filter(n => Number.isSafeInteger(+n.id) && +n.id > 0).slice(0, slots.length);
+        for (const [i,nft] of gifts.entries()) {
+            const button = document.createElement('button');
+            button.className = 'profile-bubble';
+            button.setAttribute('aria-label', 'Открыть ' + (nft.fullName || 'NFT'));
+            button.style.cssText = '--x:'+slots[i][0]+'%;--y:'+slots[i][1]+'%;--delay:'+(-i*0.6)+'s';
+            const img = document.createElement('img');
+            img.alt = '';
+            img.decoding = 'async';
+            const model = nft.modelData?.file_name;
+            const source = model ? window.getModelImagePath(nft.collectionName,model) :
+                window.getGiftArtwork(nft)?.src || (nft.name ? 'm_nft_image/base/'+encodeURIComponent(nft.name) : nft.image);
+            img.onerror = () => {button.textContent = '🎁';};
+            if (typeof source === 'string' && /^\/?(m_nft_image|assets)\//.test(source)) {
+                img.src = source.replace(/^\//,'');
+                button.append(img);
+            } else button.textContent = '🎁';
+            button.onclick = () => preview(button,nft);
+            layer.append(button);
+        }
     };
-    document.addEventListener('DOMContentLoaded', () => {
-        if (window.cachedUserNFTs) window.renderProfileBubbles(window.cachedUserNFTs);
-    });
 })();

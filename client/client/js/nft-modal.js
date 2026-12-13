@@ -48,7 +48,7 @@ function generateUpgradedNFTDisplay(nft, containerSelector, size = 'medium') {
     
     // 2. Паттерн (ТОЧНО как в истории - 3 круга)
     if (nft.patternData && nft.patternData.file_name) {
-        const svgPath = `/m_nft_image/patterns/${nft.patternData.file_name}.svg`;
+        const svgPath = `m_nft_image/patterns/${nft.patternData.file_name}.svg`;
         // ПЕРЕДАЕМ ЦВЕТ ФОНА ДЛЯ АДАПТАЦИИ
         const bgColor = nft.backgroundData?.back_0 || null;
         patternHtml = getNFTPatternForModal(svgPath, size, bgColor);
@@ -2038,7 +2038,7 @@ function updateNFTModalImage(nft) {
             'border-radius: 30px 30px 0 0; position: relative; overflow: hidden; min-height: 200px;';
         
         if (nft.patternData && nft.patternData.file_name) {
-            const svgPath = `/m_nft_image/patterns/${nft.patternData.file_name}.svg`;
+            const svgPath = `m_nft_image/patterns/${nft.patternData.file_name}.svg`;
             // ПЕРЕДАЕМ ЦВЕТ ФОНА ДЛЯ АДАПТАЦИИ
             const bgColor = nft.backgroundData?.back_0 || null;
             const patternHtml = getNFTCardFullPatternForHeader(svgPath, bgColor);

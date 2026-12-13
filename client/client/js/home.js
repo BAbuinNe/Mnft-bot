@@ -315,27 +315,25 @@ async function loadHomeGifts() {
             let nfts = [];
             
             // Используем socket для получения данных
-            if (window.socket && window.socket.connected) {
-                nfts = await new Promise((resolve) => {
-                    window.socket.emit('get_available_nfts', filterData);
-                    
-                    window.socket.once('available_nfts_list', (data) => {
-                        if (data.success) {
-                            console.log(`✅ Загружено ${data.nfts.length} NFT для главной`);
-                            resolve(data.nfts || []);
-                        } else {
-                            console.error('❌ Ошибка загрузки NFT:', data.error);
-                            resolve([]);
-                        }
-                    });
-                    
-                    setTimeout(() => {
-                        console.log('⏰ Таймаут загрузки NFT');
-                        resolve([]);
-                    }, 5000);
-                });
+            if (!window.Telegram?.WebApp?.initData) {
+                giftsGrid.textContent = 'Откройте приложение через кнопку бота в Telegram';
+                return;
             }
-            
+            if (!window.socket?.connected) throw new Error('Ожидаем подключения к серверу');
+            nfts = await new Promise((resolve, reject) => {
+                const done = data => {
+                    clearTimeout(timer);
+                    if (data?.success) resolve(data.nfts || []);
+                    else reject(new Error('Не удалось получить подарки'));
+                };
+                const timer = setTimeout(() => {
+                    window.socket.off('available_nfts_list', done);
+                    reject(new Error('Сервер не ответил. Попробуйте ещё раз.'));
+                }, 8000);
+                window.socket.once('available_nfts_list', done);
+                window.socket.emit('get_available_nfts', filterData);
+            });
+
             // Отображаем NFT
             displayAvailableNFTs(nfts);
             
@@ -404,7 +402,7 @@ function displayAvailableNFTs(nfts) {
     homeConfig.availableGifts = nfts.map(nft => ({
         id: nft.id || nft.collectionId,
         fullName: nft.fullName || nft.collectionName,
-        image: nft.image || '🎴',
+        image: nft.image?.replace(/^\/m_nft_image\//,'m_nft_image/') || '🎴',
         rarity: nft.rarity || 'Обычный',
         price: nft.price || 0,
         // ВАЖНО: Берем дату создания коллекции из БД
@@ -772,7 +770,7 @@ async function getHomeCategoryContent() {
             if (collection.image_file_id) {
                 imageHtml = `
                     <div class="filter-item-image">
-                        <img src="/m_nft_image/base/${collection.image_file_id}" 
+                        <img src="m_nft_image/base/${collection.image_file_id}"
                              alt="${escapeHtml(collection.name)}" 
                              onerror="this.style.display='none'; this.parentNode.innerHTML='🎴';"
                              style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;" loading="lazy" decoding="async">

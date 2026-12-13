@@ -1,5 +1,6 @@
 (function () {
     let activeProfileHandler = null;
+    let profileTimeout;
     let startProfileHandled = false;
 
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -67,7 +68,7 @@
         content.innerHTML = `
             <header class="public-profile-head">${avatar}
                 <div class="public-profile-name">${escapeHtml(name)}</div>
-                <div class="public-profile-username">${profile.username ? `@${escapeHtml(profile.username)} · ` : ''}ID ${escapeHtml(profile.id)}</div>
+                <div class="public-profile-username">${profile.username && (profile.firstName || profile.lastName) ? `@${escapeHtml(profile.username)} · ` : ''}ID ${escapeHtml(profile.id)}</div>
                 <div>${Number(profile.nftCount) || 0} NFT</div>
             </header>
             ${cards ? `<div class="public-profile-nfts">${cards}</div>` : '<div class="public-profile-loading">В коллекции пока нет NFT</div>'}`;
@@ -77,6 +78,7 @@
         const modal = document.getElementById('publicProfileModal');
         if (modal) modal.remove();
         if (activeProfileHandler && window.socket) window.socket.off('public_profile', activeProfileHandler);
+        clearTimeout(profileTimeout);
         activeProfileHandler = null;
     };
 
@@ -88,9 +90,17 @@
         const content = modal.querySelector('.public-profile-content');
         content.innerHTML = '<div class="public-profile-loading">Загрузка профиля…</div>';
         if (activeProfileHandler) window.socket.off('public_profile', activeProfileHandler);
+        clearTimeout(profileTimeout);
+        profileTimeout = setTimeout(() => {
+            window.socket.off('public_profile', activeProfileHandler);
+            content.textContent = 'Сервер не ответил. Откройте профиль ещё раз.';
+        }, 8000);
         activeProfileHandler = response => {
             if (Number(response?.profile?.id ?? response?.userId) !== numericId) return;
+            clearTimeout(profileTimeout);
+            window.socket.off('public_profile', activeProfileHandler);
             if (response.success) renderProfile(response.profile);
+            else if (response.error !== 'Profile not found') content.textContent = 'Не удалось загрузить профиль';
             else content.innerHTML = '<div class="public-profile-loading">Профиль не найден. Пользователь ещё не открывал Mini App.</div>';
         };
         window.socket.on('public_profile', activeProfileHandler);
