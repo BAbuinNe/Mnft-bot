@@ -840,12 +840,8 @@ function createSettingsMenu(event) {
         </div>
     `;
     
-    const plugin = document.createElement('a');
-    plugin.className = 'settings-menu-item';
-    plugin.textContent = 'Скачать плагин Android · бета';
-    plugin.href = 'https://raw.githubusercontent.com/BAbuinNe/Mnft-bot/codex/mnft-profile-plugin-2026-12-08/client-plugins/mnft-profile/mnft_profile.plugin';
-    plugin.target = '_blank';
-    plugin.rel = 'noopener';
+    const plugin = document.querySelector('#profile .mnft-download').cloneNode(true);
+    plugin.classList.add('settings-menu-item');
     menu.append(plugin);
     // Добавляем меню в DOM
     document.body.appendChild(menu);
@@ -1190,3 +1186,32 @@ window.setTheme = setTheme;
 window.appState = appState;
 window.updateUI = updateUI;
 window.refreshUserData = refreshUserData;
+
+let sendingPlugin = false;
+document.addEventListener('click', event => {
+    const button = event.target.closest('.mnft-download');
+    if (!button || sendingPlugin) return;
+    const client = window.socket;
+    const notify = text => {
+        if (tg.initData && tg.isVersionAtLeast?.('6.2')) tg.showAlert(text);
+        else window.alert(text);
+    };
+    if (!client?.connected) return notify('Откройте приложение через /start и дождитесь подключения.');
+    sendingPlugin = true;
+    const saved = button.innerHTML;
+    button.textContent = 'Отправляем в Telegram…';
+    const finish = result => {
+        clearTimeout(timeout);
+        client.off('plugin_delivery', finish);
+        button.innerHTML = saved;
+        sendingPlugin = false;
+        notify(({sent:'Файл MNFT Profiles отправлен в личный чат с ботом.',
+            start:'Отправьте боту /start и попробуйте ещё раз.',
+            wait:'Повторная отправка доступна через 15 секунд.',
+            timeout:'Проверьте чат с ботом. Подтверждение не пришло.'})[result?.status]
+            || 'Не удалось отправить файл. Повторите попытку позже.');
+    };
+    const timeout = setTimeout(()=>finish({status:'timeout'}),16000);
+    client.once('plugin_delivery',finish);
+    client.emit('download_plugin');
+});

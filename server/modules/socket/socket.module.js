@@ -1,3 +1,4 @@
+import {deliverPlugin, enrich} from '../../profile-tools.js';
 import { getModelImagePath } from '../../car-models.js';
 import dotenv from 'dotenv';
 import { Api } from "telegram";
@@ -1525,6 +1526,24 @@ export class SocketModule {
             });
 
             // ========== ОБРАБОТЧИКИ РЕЙТИНГА ==========
+            socket.on('download_plugin', async () => {
+                const status = await deliverPlugin(socket, this.redis, process.env.TELEGRAM_BOT_TOKEN);
+                socket.emit('plugin_delivery', {status});
+            });
+
+            const refreshProfiles = async (rows, mode) => {
+                const queue = rows.slice(0,20).filter(row => !row.username || !row.avatarUrl);
+                const worker = async () => {
+                    while (socket.connected && queue.length) {
+                        const row = queue.shift();
+                        const fresh = await enrich(this.db, process.env.TELEGRAM_BOT_TOKEN, row);
+                        if (fresh.username || fresh.firstName || fresh.avatarUrl) {
+                            socket.emit('rating_identity', {mode, user:fresh});
+                        }
+                    }
+                };
+                await Promise.all([worker(),worker(),worker()]);
+            };
             socket.on('get_top_holders', async () => {
                 try {
                     // Мгновенно получаем данные из кэша (даже устаревшие)
@@ -1536,6 +1555,7 @@ export class SocketModule {
                         timestamp: Date.now()
                     });
 
+                    await refreshProfiles(data, 'holders');
                 } catch (error) {
                     console.error('❌ Error fetching top holders:', error);
                     socket.emit('top_holders_data', { data: [], cached: false });
@@ -1558,14 +1578,21 @@ export class SocketModule {
                         return;
                     }
                     const nfts = await this.nftService.getUserNFTs(targetId);
+                    const identity = await Promise.race([
+                        enrich(this.db,process.env.TELEGRAM_BOT_TOKEN,{
+                            id:targetId,username:profile.username,firstName:profile.first_name,
+                            lastName:profile.last_name,avatarUrl:profile.photo_url
+                        }),
+                        new Promise(resolve=>setTimeout(()=>resolve({}),800))
+                    ]);
                     socket.emit('public_profile', {
                         success: true,
                         profile: {
                             id: profile.id,
-                            username: profile.username || '',
-                            firstName: profile.first_name || '',
-                            lastName: profile.last_name || '',
-                            photoUrl: profile.photo_url || '',
+                            username: identity.username || profile.username || '',
+                            firstName: identity.firstName || profile.first_name || '',
+                            lastName: identity.lastName || profile.last_name || '',
+                            photoUrl: identity.avatarUrl || profile.photo_url || '',
                             nftCount: nfts.length,
                             nfts: nfts.slice(0, 60).map(nft => ({
                                 id: nft.id, number: nft.number, collectionName: nft.collectionName,
@@ -1592,6 +1619,7 @@ export class SocketModule {
                         timestamp: Date.now()
                     });
 
+                    await refreshProfiles(data, 'referrals');
                 } catch (error) {
                     console.error('❌ Error fetching top referrers:', error);
                     socket.emit('top_referrers_data', { data: [], cached: false });

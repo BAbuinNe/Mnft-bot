@@ -38,3 +38,10 @@
 
 .mnft-download{display:flex;align-items:center;justify-content:space-between;margin:12px 8px 0;padding:14px 16px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text-primary);font-weight:600;text-decoration:none}
 .mnft-download span{color:#56aaff;font-weight:500;font-size:13px}
+
+.public-profile-head .public-profile-avatar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2}
+.public-profile-backdrop .public-profile-close{z-index:5}
+.public-profile-head .profile-orbit{margin:8px auto 0}
+.public-profile-head .profile-bubble{width:clamp(34px,11vw,50px);height:auto;aspect-ratio:1}
+button.mnft-download{width:calc(100% - 16px);font:inherit;cursor:pointer}
+#settingsMenu .mnft-download{width:100%;margin:0;border:0;font-size:14px}

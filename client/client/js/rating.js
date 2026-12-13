@@ -71,7 +71,7 @@ function renderRating(response, mode = ratingState.currentMode, fromCache = fals
     if (!Array.isArray(rows)) return;
     const data = rows.map(row => {
         const avatar = row.avatarUrl || row.photoUrl || '';
-        const valid = /^https:\/\//i.test(avatar);
+        const valid = /^(https:\/\/|data:image\/jpeg;base64,)/i.test(avatar);
         return {...row, hasAvatar: valid, avatarUrl: valid ? avatar.replace(/"/g, '%22') : ''};
     });
     console.log(`📊 Данные для ${ratingState.currentMode}:`, data);
@@ -104,7 +104,7 @@ function renderRating(response, mode = ratingState.currentMode, fromCache = fals
             return escapeHtml(user.firstName);
         }
 
-        return `User ${escapeHtml(user.id)}`;
+        return 'Коллекционер';
     };
 
     // Функция для создания бейджа надетого NFT
@@ -161,7 +161,7 @@ function renderRating(response, mode = ratingState.currentMode, fromCache = fals
     // Второе место (серебро)
     if (top3[1]) {
         podiumHtml += `
-        <div class="podium-item second" onclick="window.openPublicProfile?.(${Number(top3[1].id)})">
+        <div data-player="${Number(top3[1].id)}" class="podium-item second" onclick="window.openPublicProfile?.(${Number(top3[1].id)})">
             <div class="podium-avatar">
                 ${top3[1].hasAvatar ? `<img src="${top3[1].avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🥈'" loading="lazy" decoding="async">` : '🥈'}
             </div>
@@ -186,7 +186,7 @@ function renderRating(response, mode = ratingState.currentMode, fromCache = fals
         const hasCrown = ratingState.currentMode === 'referrals'; // true только для рефералов
 
         podiumHtml += `
-        <div class="podium-item first ${hasCrown ? 'has-crown' : ''}" onclick="window.openPublicProfile?.(${Number(top3[0].id)})">
+        <div data-player="${Number(top3[0].id)}" class="podium-item first ${hasCrown ? 'has-crown' : ''}" onclick="window.openPublicProfile?.(${Number(top3[0].id)})">
             <div class="podium-avatar-container">
                 <div class="podium-avatar">
                     ${top3[0].hasAvatar ? `<img src="${top3[0].avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='👑'" loading="lazy" decoding="async">` : '👑'}
@@ -212,7 +212,7 @@ function renderRating(response, mode = ratingState.currentMode, fromCache = fals
     // Третье место (бронза)
     if (top3[2]) {
         podiumHtml += `
-        <div class="podium-item third" onclick="window.openPublicProfile?.(${Number(top3[2].id)})">
+        <div data-player="${Number(top3[2].id)}" class="podium-item third" onclick="window.openPublicProfile?.(${Number(top3[2].id)})">
             <div class="podium-avatar">
                 ${top3[2].hasAvatar ? `<img src="${top3[2].avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🥉'" loading="lazy" decoding="async">` : '🥉'}
             </div>
@@ -236,7 +236,7 @@ function renderRating(response, mode = ratingState.currentMode, fromCache = fals
     
     // Список остальных
     listContainer.innerHTML = remaining.map((user, index) => `
-        <div class="rating-list-item" onclick="window.openPublicProfile?.(${Number(user.id)})">
+        <div data-player="${Number(user.id)}" class="rating-list-item" onclick="window.openPublicProfile?.(${Number(user.id)})">
             <div class="rating-position">${index + 4}</div>
             <div class="rating-list-avatar">
                 ${user.hasAvatar ? `<img src="${user.avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='👤'" loading="lazy" decoding="async">` : '👤'}
@@ -259,7 +259,30 @@ function renderRating(response, mode = ratingState.currentMode, fromCache = fals
             </div>
         </div>
     `).join('');
+    data.slice(0,20).forEach(paintIdentity);
+}
 
+function paintIdentity(row) {
+    const el = document.querySelector('#rating [data-player="' + Number(row.id) + '"]');
+    if (!el) return;
+    const label = el.querySelector('.rating-list-name-text,.podium-name-text');
+    const avatar = el.querySelector('.rating-list-avatar,.podium-avatar');
+    const name = row.username ? '@' + row.username.replace(/^@/,'') :
+        [row.firstName,row.lastName].filter(Boolean).join(' ');
+    const rank = ratingState.cache[ratingState.currentMode].data.indexOf(row)+1;
+    label.textContent = name || 'Коллекционер №' + rank;
+    const fallback = () => {
+        avatar.textContent = name ? Array.from(name.replace(/^@/,''))[0]?.toUpperCase() || '•' : '№' + rank;
+        avatar.style.background = 'hsl(' + (Number(row.id) % 360) + ' 45% 43%)';
+        avatar.style.color = 'white';
+    };
+    if (!/^(https:\/\/|data:image\/jpeg;base64,)/i.test(row.avatarUrl || '')) return fallback();
+    const img = avatar.querySelector('img') || new Image();
+    img.onerror = fallback;
+    img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    if (img.src !== row.avatarUrl) img.src = row.avatarUrl;
+    if (!img.parentNode) avatar.replaceChildren(img);
 }
 
 let ratingInitialized = false;
@@ -286,6 +309,14 @@ function initRating() {
         heroSection.insertAdjacentHTML('afterend', switchHtml);
     }
     
+    window.socket?.on('rating_identity', ({mode,user}) => {
+        const rows = ratingState.cache[mode]?.data;
+        const row = rows?.find(item => Number(item.id) === Number(user.id));
+        if (!row) return;
+        Object.assign(row, {username:user.username,firstName:user.firstName,lastName:user.lastName,
+            avatarUrl:user.avatarUrl || row.avatarUrl});
+        if (ratingState.currentMode === mode) paintIdentity(row);
+    });
     // Слушаем фоновые обновления
     if (window.socket) {
         window.socket.on('holders_data_updated', (data) => {

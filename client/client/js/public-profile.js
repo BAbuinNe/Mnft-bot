@@ -54,7 +54,7 @@
         const content = document.querySelector('#publicProfileModal .public-profile-content');
         const name = [profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
             (profile.username ? `@${profile.username}` : `Пользователь ${profile.id}`);
-        const avatar = /^https:\/\//i.test(profile.photoUrl || '') ?
+        const avatar = /^(https:\/\/|data:image\/jpeg;base64,)/i.test(profile.photoUrl || '') ?
             `<img class="public-profile-avatar" src="${escapeHtml(profile.photoUrl)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">` :
             '<div class="public-profile-avatar" style="display:inline-flex;align-items:center;justify-content:center;font-size:38px">👤</div>';
         const cards = (profile.nfts || []).map(nft => {
@@ -66,12 +66,13 @@
             </article>`;
         }).join('');
         content.innerHTML = `
-            <header class="public-profile-head">${avatar}
+            <header class="public-profile-head"><div class="profile-orbit"><div class="profile-bubbles"></div>${avatar}</div>
                 <div class="public-profile-name">${escapeHtml(name)}</div>
                 <div class="public-profile-username">${profile.username && (profile.firstName || profile.lastName) ? `@${escapeHtml(profile.username)} · ` : ''}ID ${escapeHtml(profile.id)}</div>
                 <div>${Number(profile.nftCount) || 0} NFT</div>
             </header>
             ${cards ? `<div class="public-profile-nfts">${cards}</div>` : '<div class="public-profile-loading">В коллекции пока нет NFT</div>'}`;
+        window.renderProfileBubbles(profile.nfts,content.querySelector('.profile-bubbles'));
     }
 
     window.closePublicProfile = function () {

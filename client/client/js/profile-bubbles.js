@@ -1,7 +1,7 @@
 (() => {
     const layer = document.querySelector('#profile .profile-bubbles');
     const slots = [[12,39],[25,17],[72,17],[88,39],[16,74],[36,82],[64,82],[84,74]];
-    function preview(button, nft) {
+    function preview(button, nft, guest) {
         const dialog = document.createElement('dialog');
         dialog.className = 'gift-focus';
         dialog.innerHTML = '<button aria-label="Закрыть" class="dismiss">×</button><div class="sphere"></div><h3></h3><button class="details">Открыть карточку</button>';
@@ -14,7 +14,8 @@
             window.viewNFT(Number(nft.id));
         };
         const src = button.querySelector('img')?.dataset.original;
-        if (src) {
+        if (guest) dialog.querySelector('.details').remove();
+        if (src && !guest) {
             const url = new URL(src);
             const path = url.pathname.match(/(?:m_nft_image|assets\/gifts)\/[\w%./-]+\.(?:png|webp|gif|jpe?g)$/i);
             if (path && url.origin === location.origin) {
@@ -35,9 +36,10 @@
         document.body.append(dialog);
         dialog.showModal();
     }
-    window.renderProfileBubbles = function (nfts) {
-        if (!layer) return;
-        layer.replaceChildren();
+    window.renderProfileBubbles = function (nfts, target = layer) {
+        const guest = target !== layer;
+        if (!target) return;
+        target.replaceChildren();
         const gifts = (nfts || []).filter(n => Number.isSafeInteger(+n.id) && +n.id > 0).slice(0, slots.length);
         for (const [i,nft] of gifts.entries()) {
             const button = document.createElement('button');
@@ -48,7 +50,7 @@
             img.alt = '';
             img.decoding = 'async';
             const model = nft.modelData?.file_name;
-            let source = model ? window.getModelImagePath(nft.collectionName,model) :
+            let source = guest ? String(nft.imageUrl || '').replace(/^\//,'') : model ? window.getModelImagePath(nft.collectionName,model) :
                 window.getGiftArtwork(nft)?.src || (nft.name ? 'm_nft_image/base/'+encodeURIComponent(nft.name) : nft.image);
             if (source === 'assets/gifts/candy-cow.webp') source = 'assets/gifts/candy-cow.gif';
             img.onerror = () => { if (img.dataset.placeholder) button.textContent = '🎁'; };
@@ -57,8 +59,8 @@
                 img.src = source === 'assets/gifts/candy-cow.gif' ? 'assets/gifts/candy-cow.webp' : window.giftImage(source,true);
                 button.append(img);
             } else button.textContent = '🎁';
-            button.onclick = () => preview(button,nft);
-            layer.append(button);
+            button.onclick = () => preview(button,nft,guest);
+            target.append(button);
         }
     };
 })();
