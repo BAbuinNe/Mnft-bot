@@ -16,11 +16,11 @@ function generateUpgradedNFTDisplay(nft, containerSelector, size = 'medium') {
     if (!isUpgraded) {
         // Для обычного NFT
         const rarityColor = getRarityColor(nft.rarity);
-        const hasImage = nft.image && (nft.image.startsWith('/') || nft.image.startsWith('http'));
+        const hasImage = nft.image && /^(?:\/|https?:|m_nft_image\/)/.test(nft.image);
         
         if (hasImage) {
             container.innerHTML = `
-                <img src="${nft.image}" 
+                <img src="${window.giftImage(nft.image)}"
                      alt="${nft.fullName}" 
                      style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px; z-index: 2;">
             `;
@@ -2071,8 +2071,8 @@ function updateNFTModalImage(nft) {
             nftPreview.innerHTML = giftArtwork;
             nftPreview.style.background = 'transparent';
             window.mountGiftAnimations?.(nftPreview);
-        } else if (nft.image && (nft.image.startsWith('/') || nft.image.startsWith('http'))) {
-            nftPreview.innerHTML = `<img src="${nft.image}" alt="${nft.fullName}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 12px;">`;
+        } else if (nft.image && /^(?:\/|https?:|m_nft_image\/)/.test(nft.image)) {
+            nftPreview.innerHTML = `<img src="${window.giftImage(nft.image)}" alt="${nft.fullName}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 12px;">`;
         } else {
             nftPreview.innerHTML = `<span style="font-size: 3.5em; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">${nft.image || '🎴'}</span>`;
         }

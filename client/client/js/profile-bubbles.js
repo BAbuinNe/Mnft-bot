@@ -13,7 +13,7 @@
             dialog.close();
             window.viewNFT(Number(nft.id));
         };
-        const src = button.querySelector('img')?.src;
+        const src = button.querySelector('img')?.dataset.original;
         if (src) {
             const url = new URL(src);
             const path = url.pathname.match(/(?:m_nft_image|assets\/gifts)\/[\w%./-]+\.(?:png|webp|gif|jpe?g)$/i);
@@ -48,11 +48,13 @@
             img.alt = '';
             img.decoding = 'async';
             const model = nft.modelData?.file_name;
-            const source = model ? window.getModelImagePath(nft.collectionName,model) :
+            let source = model ? window.getModelImagePath(nft.collectionName,model) :
                 window.getGiftArtwork(nft)?.src || (nft.name ? 'm_nft_image/base/'+encodeURIComponent(nft.name) : nft.image);
-            img.onerror = () => {button.textContent = '🎁';};
+            if (source === 'assets/gifts/candy-cow.webp') source = 'assets/gifts/candy-cow.gif';
+            img.onerror = () => { if (img.dataset.placeholder) button.textContent = '🎁'; };
             if (typeof source === 'string' && /^\/?(m_nft_image|assets)\//.test(source)) {
-                img.src = source.replace(/^\//,'');
+                img.dataset.original = new URL(window.giftImage(source), document.baseURI).href;
+                img.src = source === 'assets/gifts/candy-cow.gif' ? 'assets/gifts/candy-cow.webp' : window.giftImage(source,true);
                 button.append(img);
             } else button.textContent = '🎁';
             button.onclick = () => preview(button,nft);

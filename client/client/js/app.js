@@ -842,7 +842,7 @@ function createSettingsMenu(event) {
     
     const plugin = document.createElement('a');
     plugin.className = 'settings-menu-item';
-    plugin.textContent = 'Скачать MNFT Profiles · Android';
+    plugin.textContent = 'Скачать плагин Android · бета';
     plugin.href = 'https://raw.githubusercontent.com/BAbuinNe/Mnft-bot/codex/mnft-profile-plugin-2026-12-08/client-plugins/mnft-profile/mnft_profile.plugin';
     plugin.target = '_blank';
     plugin.rel = 'noopener';

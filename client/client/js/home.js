@@ -402,7 +402,7 @@ function displayAvailableNFTs(nfts) {
     homeConfig.availableGifts = nfts.map(nft => ({
         id: nft.id || nft.collectionId,
         fullName: nft.fullName || nft.collectionName,
-        image: nft.image?.replace(/^\/m_nft_image\//,'m_nft_image/') || '🎴',
+        image: window.giftImage(nft.image) || '🎴',
         rarity: nft.rarity || 'Обычный',
         price: nft.price || 0,
         // ВАЖНО: Берем дату создания коллекции из БД
@@ -425,7 +425,7 @@ function displayAvailableNFTs(nfts) {
         
         return `
             <div class="inventory-item" onclick="viewHomeGift(${nft.id})" 
-                 style="animation-delay: ${index * 0.05}s; position: relative;">
+                 style="animation-delay: ${Math.min(index, 6) * 0.025}s; position: relative;">
                 
                 <!-- БЕЙДЖ РЕДКОСТИ - минимальный код -->
                 <div class="nft-rarity-sticker ${nft.rarity === 'Легендарный' ? 'legendary' : 

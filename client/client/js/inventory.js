@@ -1534,7 +1534,7 @@ function generateNFTImageHTML(nft) {
         
         return `
             <div style="width: 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center;">
-                <img src="${modelImagePath}" 
+                <img src="${window.giftImage(modelImagePath,true)}"
                      alt="${nft.modelData.name}" 
                      style="width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 2;" loading="lazy" decoding="async">
             </div>
@@ -1545,7 +1545,7 @@ function generateNFTImageHTML(nft) {
             return nft.image;
         }
         
-        if (typeof nft.image === 'string' && (nft.image.startsWith('/') || nft.image.startsWith('http'))) {
+        if (typeof nft.image === 'string' && /^(?:\/|https?:|m_nft_image\/)/.test(nft.image)) {
             return `<img src="${nft.image.replace(/^\/m_nft_image\//,'m_nft_image/')}" alt="${nft.fullName}" style="width: 100%; height: 100%; object-fit: contain;" loading="lazy" decoding="async">`;
         }
         
