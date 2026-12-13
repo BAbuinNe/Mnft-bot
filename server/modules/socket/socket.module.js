@@ -1528,21 +1528,27 @@ export class SocketModule {
             // ========== ОБРАБОТЧИКИ РЕЙТИНГА ==========
             socket.on('download_plugin', async () => {
                 const status = await deliverPlugin(socket, this.redis, process.env.TELEGRAM_BOT_TOKEN);
+                console.info('MNFT plugin delivery', status);
                 socket.emit('plugin_delivery', {status});
             });
 
             const refreshProfiles = async (rows, mode) => {
-                const queue = rows.slice(0,20).filter(row => !row.username || !row.avatarUrl);
+                const visible = rows.slice(0,20).map(row=>({...row}));
+                const queue = visible.filter(row => !row.username || !row.avatarUrl);
                 const worker = async () => {
                     while (socket.connected && queue.length) {
                         const row = queue.shift();
                         const fresh = await enrich(this.db, process.env.TELEGRAM_BOT_TOKEN, row);
                         if (fresh.username || fresh.firstName || fresh.avatarUrl) {
+                            Object.assign(row, fresh, {hasAvatar:Boolean(fresh.avatarUrl)});
                             socket.emit('rating_identity', {mode, user:fresh});
                         }
                     }
                 };
                 await Promise.all([worker(),worker(),worker()]);
+                if (socket.connected) console.info('MNFT ranking coverage',mode,
+                    'total',visible.length,'named',visible.filter(x=>x.username || x.firstName).length,
+                    'photos',visible.filter(x=>x.avatarUrl).length);
             };
             socket.on('get_top_holders', async () => {
                 try {

@@ -34,3 +34,20 @@ test('recover legacy name and small avatar, cache results, never send token to c
     assert.ok(!JSON.stringify(rows).includes('test-token'));
     assert.equal(call.mock.callCount(),3);
 });
+
+test('legacy thumbnail survives missing chat photo and unavailable name storage',async t=>{
+    t.mock.method(globalThis,'fetch',async (url,options)=>{
+        if(url.endsWith('/getChat'))return Response.json({ok:true,result:{id:778,type:'private',username:'old'}});
+        if(url.endsWith('/getUserProfilePhotos')) return Response.json({ok:true,result:{photos:[[
+            {width:640,height:640,file_id:'large'},{width:80,height:80,file_id:'small'}
+        ]]}});
+        if(url.endsWith('/getFile')){
+            assert.equal(JSON.parse(options.body).file_id,'small');
+            return Response.json({ok:true,result:{file_path:'photos/thumbnail.jpg'}});
+        }
+        return new Response(new Uint8Array([255,216,255,217]));
+    });
+    const row=await enrich({run:async()=>{throw Error('offline')}},'test-token',{id:778});
+    assert.equal(row.username,'old');
+    assert.match(row.avatarUrl,/^data:image\/jpeg;base64,/);
+});

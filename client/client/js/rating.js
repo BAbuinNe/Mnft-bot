@@ -69,7 +69,14 @@ function renderRating(response, mode = ratingState.currentMode, fromCache = fals
     
     const rows = response.data || response;
     if (!Array.isArray(rows)) return;
+    const prior = new Map((ratingState.cache[mode]?.data || []).map(user=>[Number(user.id), user]));
     const data = rows.map(row => {
+        const last = prior.get(Number(row.id));
+        if (last?.identityUntil > Date.now()) {
+            row = {...row, username:row.username || last.username, firstName:row.firstName || last.firstName,
+                lastName:row.lastName || last.lastName, avatarUrl:row.avatarUrl || last.avatarUrl,
+                identityUntil:last.identityUntil};
+        }
         const avatar = row.avatarUrl || row.photoUrl || '';
         const valid = /^(https:\/\/|data:image\/jpeg;base64,)/i.test(avatar);
         return {...row, hasAvatar: valid, avatarUrl: valid ? avatar.replace(/"/g, '%22') : ''};
@@ -313,7 +320,7 @@ function initRating() {
         const rows = ratingState.cache[mode]?.data;
         const row = rows?.find(item => Number(item.id) === Number(user.id));
         if (!row) return;
-        Object.assign(row, {username:user.username,firstName:user.firstName,lastName:user.lastName,
+        Object.assign(row, {identityUntil:Date.now()+300000,username:user.username,firstName:user.firstName,lastName:user.lastName,
             avatarUrl:user.avatarUrl || row.avatarUrl});
         if (ratingState.currentMode === mode) paintIdentity(row);
     });

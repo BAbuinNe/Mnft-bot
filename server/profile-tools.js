@@ -34,20 +34,39 @@ async function smallPhoto(token, fileId) {
 }
 
 async function lookup(db, token, id) {
-    let extra = {};
-    let ttl = 300000;
+    const extra = {};
+    let fileId;
     try {
         const chat = await telegramMethod(token, 'getChat', {chat_id:id});
         if (chat.type !== 'private' || Number(chat.id) !== id) return {};
-        extra = {username:chat.username || '',firstName:chat.first_name || '',lastName:chat.last_name || ''};
-        if (extra.username || extra.firstName) {
-            await db.run("UPDATE users SET username=?,first_name=?,last_name=? WHERE id=? AND COALESCE(username,'')='' AND COALESCE(first_name,'')=''",
-                [extra.username,extra.firstName,extra.lastName,id]);
+        extra.username = chat.username || '';
+        extra.firstName = chat.first_name || '';
+        extra.lastName = chat.last_name || '';
+        fileId = chat.photo?.small_file_id;
+    } catch { /* The photo endpoint can still return a public thumbnail. */ }
+
+    const save = async () => {
+        if (!extra.username && !extra.firstName) return;
+        await db.run(`UPDATE users SET
+            username=COALESCE(NULLIF(username,''),?),
+            first_name=COALESCE(NULLIF(first_name,''),?),
+            last_name=COALESCE(NULLIF(last_name,''),?)
+            WHERE id=? AND (COALESCE(username,'')='' OR COALESCE(first_name,'')='')`,
+            [extra.username,extra.firstName,extra.lastName,id]);
+    };
+    const loadPhoto = async () => {
+        let photo = fileId ? await smallPhoto(token,fileId).catch(()=> '') : '';
+        if (!photo) {
+            const pictures = await telegramMethod(token,'getUserProfilePhotos',{user_id:id,limit:1});
+            const sizes = pictures.photos?.[0] || [];
+            const smallest = sizes.filter(s=>s.file_id && !(s.file_size > 49152))
+                .sort((a,b)=>a.width*a.height-b.width*b.height)[0];
+            if (smallest && smallest.file_id !== fileId) photo = await smallPhoto(token,smallest.file_id);
         }
-        const photo = await smallPhoto(token,chat.photo?.small_file_id);
         if (photo) extra.avatarUrl = photo;
-        ttl = 1800000;
-    } catch { /* Users who have never started the bot may be unavailable. */ }
+    };
+    await Promise.allSettled([save(),loadPhoto()]);
+    const ttl = extra.avatarUrl ? 1800000 : 300000;
     if (cache.size >= 128) cache.delete(cache.keys().next().value);
     cache.set(id,{extra,expires:Date.now()+ttl});
     return extra;
