@@ -53,7 +53,7 @@ function loadRatingData() {
     
     if (cache.data && (now - cache.timestamp) < CLIENT_CACHE_TTL) {
         console.log(`📦 Используем кэшированные данные для ${ratingState.currentMode}`);
-        renderRating(cache.data);
+        renderRating(cache.data, ratingState.currentMode, true);
     } else {
         console.log(`🔄 Запрашиваем свежие данные для ${ratingState.currentMode}`);
         if (ratingState.currentMode === 'holders') {
@@ -64,10 +64,16 @@ function loadRatingData() {
     }
 }
 
-function renderRating(response) {
+function renderRating(response, mode = ratingState.currentMode, fromCache = false) {
     console.log('📊 renderRating получил:', response);
     
-    const data = response.data || response;
+    const rows = response.data || response;
+    if (!Array.isArray(rows)) return;
+    const data = rows.map(row => {
+        const avatar = row.avatarUrl || row.photoUrl || '';
+        const valid = /^https:\/\//i.test(avatar);
+        return {...row, hasAvatar: valid, avatarUrl: valid ? avatar.replace(/"/g, '%22') : ''};
+    });
     console.log(`📊 Данные для ${ratingState.currentMode}:`, data);
     
     const podiumContainer = document.getElementById('ratingPodium');
@@ -75,14 +81,13 @@ function renderRating(response) {
     
     if (!podiumContainer || !listContainer) return;
 
-    ratingState.cache[ratingState.currentMode] = {
-        data: data,
-        timestamp: Date.now()
-    };
+    if (!Array.isArray(data)) return;
+    if (!fromCache) ratingState.cache[mode] = {data, timestamp: Date.now()};
+    if (mode !== ratingState.currentMode) return;
 
     if (!data || data.length === 0) {
         podiumContainer.innerHTML = '';
-        listContainer.innerHTML = '';
+        listContainer.textContent = 'Пока нет участников';
         return;
     }
 
@@ -91,15 +96,14 @@ function renderRating(response) {
         const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         }[char]));
+        if (user.username) return escapeHtml('@' + user.username.replace(/^@/, ''));
         if (user.firstName && user.lastName) {
             return escapeHtml(`${user.firstName} ${user.lastName}`);
         }
         if (user.firstName) {
             return escapeHtml(user.firstName);
         }
-        if (user.username) {
-            return escapeHtml(`@${user.username}`);
-        }
+
         return `User ${escapeHtml(user.id)}`;
     };
 
@@ -114,7 +118,7 @@ function renderRating(response) {
             return `
                 <div class="${isPodium ? 'podium-worn-nft' : 'worn-nft-mini'}" title="Надетый NFT">
                     <img src="${nft.imageUrl}" alt="NFT" 
-                         onerror="this.style.display='none'; this.parentElement.innerHTML='🎴'">
+                         onerror="this.style.display='none'; this.parentElement.innerHTML='🎴'" loading="lazy" decoding="async">
                 </div>
             `;
         } else {
@@ -135,10 +139,10 @@ function renderRating(response) {
         
         return `
             <div class="first-place-crown" onclick="event.stopPropagation(); window.open('${crownLink}', '_blank')">
-                <img src="/m_nft_image/gift.png" 
+                <img src="m_nft_image/gift.png"
                      alt="Crown" 
                      class="crown-image"
-                     onerror="this.style.display='none'; this.parentElement.innerHTML='👑'; this.parentElement.classList.add('crown-fallback');">
+                     onerror="this.style.display='none'; this.parentElement.innerHTML='👑'; this.parentElement.classList.add('crown-fallback');" loading="lazy" decoding="async">
             </div>
         `;
     };
@@ -159,14 +163,14 @@ function renderRating(response) {
         podiumHtml += `
         <div class="podium-item second" onclick="window.openPublicProfile?.(${Number(top3[1].id)})">
             <div class="podium-avatar">
-                ${top3[1].hasAvatar ? `<img src="${top3[1].avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🥈'">` : '🥈'}
+                ${top3[1].hasAvatar ? `<img src="${top3[1].avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🥈'" loading="lazy" decoding="async">` : '🥈'}
             </div>
             <div class="podium-name">
                 <span class="podium-name-text">${formatName(top3[1])}</span>
                 ${top3[1].wornNFT ? `
                     <div class="podium-worn-nft" title="Надетый NFT">
                         ${top3[1].wornNFT.imageUrl 
-                            ? `<img src="${top3[1].wornNFT.imageUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🎴'">`
+                            ? `<img src="${top3[1].wornNFT.imageUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🎴'" loading="lazy" decoding="async">`
                             : '🎴'
                         }
                     </div>
@@ -185,7 +189,7 @@ function renderRating(response) {
         <div class="podium-item first ${hasCrown ? 'has-crown' : ''}" onclick="window.openPublicProfile?.(${Number(top3[0].id)})">
             <div class="podium-avatar-container">
                 <div class="podium-avatar">
-                    ${top3[0].hasAvatar ? `<img src="${top3[0].avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='👑'">` : '👑'}
+                    ${top3[0].hasAvatar ? `<img src="${top3[0].avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='👑'" loading="lazy" decoding="async">` : '👑'}
                 </div>
                 ${hasCrown ? getFirstPlaceCrown() : ''}
             </div>
@@ -194,7 +198,7 @@ function renderRating(response) {
                 ${top3[0].wornNFT ? `
                     <div class="podium-worn-nft" title="Надетый NFT">
                         ${top3[0].wornNFT.imageUrl 
-                            ? `<img src="${top3[0].wornNFT.imageUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🎴'">`
+                            ? `<img src="${top3[0].wornNFT.imageUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🎴'" loading="lazy" decoding="async">`
                             : '🎴'
                         }
                     </div>
@@ -210,14 +214,14 @@ function renderRating(response) {
         podiumHtml += `
         <div class="podium-item third" onclick="window.openPublicProfile?.(${Number(top3[2].id)})">
             <div class="podium-avatar">
-                ${top3[2].hasAvatar ? `<img src="${top3[2].avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🥉'">` : '🥉'}
+                ${top3[2].hasAvatar ? `<img src="${top3[2].avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🥉'" loading="lazy" decoding="async">` : '🥉'}
             </div>
             <div class="podium-name">
                 <span class="podium-name-text">${formatName(top3[2])}</span>
                 ${top3[2].wornNFT ? `
                     <div class="podium-worn-nft" title="Надетый NFT">
                         ${top3[2].wornNFT.imageUrl 
-                            ? `<img src="${top3[2].wornNFT.imageUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🎴'">`
+                            ? `<img src="${top3[2].wornNFT.imageUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🎴'" loading="lazy" decoding="async">`
                             : '🎴'
                         }
                     </div>
@@ -235,7 +239,7 @@ function renderRating(response) {
         <div class="rating-list-item" onclick="window.openPublicProfile?.(${Number(user.id)})">
             <div class="rating-position">${index + 4}</div>
             <div class="rating-list-avatar">
-                ${user.hasAvatar ? `<img src="${user.avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='👤'">` : '👤'}
+                ${user.hasAvatar ? `<img src="${user.avatarUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='👤'" loading="lazy" decoding="async">` : '👤'}
             </div>
             <div class="rating-list-info">
                 <div class="rating-list-name">
@@ -243,7 +247,7 @@ function renderRating(response) {
                     ${user.wornNFT ? `
                         <div class="worn-nft-mini" title="Надетый NFT">
                             ${user.wornNFT.imageUrl 
-                                ? `<img src="${user.wornNFT.imageUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🎴'">`
+                                ? `<img src="${user.wornNFT.imageUrl}" alt="" onerror="this.style.display='none'; this.parentElement.innerHTML='🎴'" loading="lazy" decoding="async">`
                                 : '🎴'
                             }
                         </div>
@@ -258,9 +262,15 @@ function renderRating(response) {
 
 }
 
+let ratingInitialized = false;
 function initRating() {
     console.log('🏆 Инициализация рейтинга');
     
+    if (ratingInitialized) {
+        loadRatingData();
+        return;
+    }
+    ratingInitialized = true;
     const ratingSection = document.getElementById('rating');
     const heroSection = ratingSection?.querySelector('.hero-section');
     

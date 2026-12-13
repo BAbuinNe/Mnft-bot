@@ -549,15 +549,15 @@ function renderRegularNFT(nftData, size, config) {
     
     // Пробуем другие источники
     if (!imageUrl && nftData.imageFileId) {
-        imageUrl = `/m_nft_image/base/${nftData.imageFileId}`;
+        imageUrl = `m_nft_image/base/${nftData.imageFileId}`;
     }
     
     if (!imageUrl && nftData.collection_image) {
-        imageUrl = `/m_nft_image/base/${nftData.collection_image}`;
+        imageUrl = `m_nft_image/base/${nftData.collection_image}`;
     }
     
     if (!imageUrl && nftData.image_file_id) {
-        imageUrl = `/m_nft_image/base/${nftData.image_file_id}`;
+        imageUrl = `m_nft_image/base/${nftData.image_file_id}`;
     }
     
     if (imageUrl) {
@@ -582,7 +582,7 @@ function renderRegularNFT(nftData, size, config) {
 function createSmallPattern(patternFileName, size) {
     if (!patternFileName) return '';
     
-    const svgPath = `/m_nft_image/patterns/${patternFileName}.svg`;
+    const svgPath = `m_nft_image/patterns/${patternFileName}.svg`;
     
     // Масштабируем в зависимости от размера
     let patternSize = '40%';

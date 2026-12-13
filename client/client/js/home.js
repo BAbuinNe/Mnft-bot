@@ -8,9 +8,11 @@ let homeConfig = {
 let homeFiltersSnapshot = null;
 
 let homeLoadInProgress = false;
+let homeListenersAttached = false;
+let homeConnectHandlerAttached = false;
 let homeRequestTimeout = null;
 let lastHomeRequestTime = 0;
-const HOME_REQUEST_DEBOUNCE_DELAY = 300;
+const HOME_REQUEST_DEBOUNCE_DELAY = 150;
 
 // Функции для работы с фильтрами
 function selectFilter(filterType) {
@@ -313,27 +315,25 @@ async function loadHomeGifts() {
             let nfts = [];
             
             // Используем socket для получения данных
-            if (window.socket && window.socket.connected) {
-                nfts = await new Promise((resolve) => {
-                    window.socket.emit('get_available_nfts', filterData);
-                    
-                    window.socket.once('available_nfts_list', (data) => {
-                        if (data.success) {
-                            console.log(`✅ Загружено ${data.nfts.length} NFT для главной`);
-                            resolve(data.nfts || []);
-                        } else {
-                            console.error('❌ Ошибка загрузки NFT:', data.error);
-                            resolve([]);
-                        }
-                    });
-                    
-                    setTimeout(() => {
-                        console.log('⏰ Таймаут загрузки NFT');
-                        resolve([]);
-                    }, 5000);
-                });
+            if (!window.Telegram?.WebApp?.initData) {
+                giftsGrid.textContent = 'Откройте приложение через кнопку бота в Telegram';
+                return;
             }
-            
+            if (!window.socket?.connected) throw new Error('Ожидаем подключения к серверу');
+            nfts = await new Promise((resolve, reject) => {
+                const done = data => {
+                    clearTimeout(timer);
+                    if (data?.success) resolve(data.nfts || []);
+                    else reject(new Error('Не удалось получить подарки'));
+                };
+                const timer = setTimeout(() => {
+                    window.socket.off('available_nfts_list', done);
+                    reject(new Error('Сервер не ответил. Попробуйте ещё раз.'));
+                }, 8000);
+                window.socket.once('available_nfts_list', done);
+                window.socket.emit('get_available_nfts', filterData);
+            });
+
             // Отображаем NFT
             displayAvailableNFTs(nfts);
             
@@ -402,7 +402,7 @@ function displayAvailableNFTs(nfts) {
     homeConfig.availableGifts = nfts.map(nft => ({
         id: nft.id || nft.collectionId,
         fullName: nft.fullName || nft.collectionName,
-        image: nft.image || '🎴',
+        image: window.giftImage(nft.image) || '🎴',
         rarity: nft.rarity || 'Обычный',
         price: nft.price || 0,
         // ВАЖНО: Берем дату создания коллекции из БД
@@ -425,7 +425,7 @@ function displayAvailableNFTs(nfts) {
         
         return `
             <div class="inventory-item" onclick="viewHomeGift(${nft.id})" 
-                 style="animation-delay: ${index * 0.05}s; position: relative;">
+                 style="animation-delay: ${Math.min(index, 6) * 0.025}s; position: relative;">
                 
                 <!-- БЕЙДЖ РЕДКОСТИ - минимальный код -->
                 <div class="nft-rarity-sticker ${nft.rarity === 'Легендарный' ? 'legendary' : 
@@ -442,7 +442,7 @@ function displayAvailableNFTs(nfts) {
                 </div>
                     
                 <div class="inventory-item-image" style="background: ${rarityColor};">
-                    ${window.giftArtworkMarkup?.(nft, 'nft-image') || `<img src="${nft.image || '🎴'}" alt="${nft.fullName}" class="nft-image" style="width: 100%; height: 100%; object-fit: contain; font-size: 2em; text-align: center; line-height: 100px;">`}
+                    ${window.giftArtworkMarkup?.(nft, 'nft-image') || `<img src="${nft.image || '🎴'}" alt="${nft.fullName}" class="nft-image" style="width: 100%; height: 100%; object-fit: contain; font-size: 2em; text-align: center; line-height: 100px;" loading="lazy" decoding="async">`}
                 </div>
                 <div class="inventory-item-info" style="background: linear-gradient(to top, rgba(0,0,0,0.4), transparent 30px), ${rarityColor};">
                     <h4 class="nft-name">${nft.fullName || 'NFT #' + (nft.number || '?')}</h4>
@@ -770,10 +770,10 @@ async function getHomeCategoryContent() {
             if (collection.image_file_id) {
                 imageHtml = `
                     <div class="filter-item-image">
-                        <img src="/m_nft_image/base/${collection.image_file_id}" 
+                        <img src="m_nft_image/base/${collection.image_file_id}"
                              alt="${escapeHtml(collection.name)}" 
                              onerror="this.style.display='none'; this.parentNode.innerHTML='🎴';"
-                             style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;">
+                             style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;" loading="lazy" decoding="async">
                     </div>
                 `;
             } else {
@@ -910,15 +910,19 @@ function selectHomeFilterItem(filterType, filterId, filterName) {
 
 // Инициализация главной страницы
 function initHome() {
-    console.log('🏠 Инициализация главной страницы');
-    homeLoadInProgress = false;
     updateHomeBalance();
     updateHomeFilterDisplay();
-    setTimeout(() => {
-        loadHomeGifts();
-    }, 100);
-    
     setupHomeListeners();
+
+    if (window.socket?.connected) {
+        loadHomeGifts();
+    } else if (window.socket && !homeConnectHandlerAttached) {
+        homeConnectHandlerAttached = true;
+        window.socket.once('connect', () => {
+            homeConnectHandlerAttached = false;
+            if (document.getElementById('home')?.classList.contains('active')) loadHomeGifts();
+        });
+    }
 }
 
 // Обновление баланса на главной странице
@@ -931,6 +935,8 @@ function updateHomeBalance() {
 
 // Настройка обработчиков событий для главной страницы
 function setupHomeListeners() {
+    if (homeListenersAttached) return;
+    homeListenersAttached = true;
     // Обновляем баланс при его изменении
     if (window.updateStarsBalance) {
         const originalUpdateStarsBalance = window.updateStarsBalance;

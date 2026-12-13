@@ -1,3 +1,13 @@
+function getRarityColorForHistory(rarity) {
+    const colors = {
+        'Легендарный': '#a6953c',
+        'Эпический': '#7154ac',
+        'Редкий': '#3a54a4',
+        'Обычный': '#808080'
+    };
+    return colors[rarity] || '#808080';
+}
+
 // Функция для отображения NFT в истории с поддержкой улучшений
 function displayNFTImageForHistory(nft, options = {}) {
     const defaultOptions = {
@@ -36,7 +46,7 @@ function displayNFTImageForHistory(nft, options = {}) {
         // Узор для улучшенного NFT
         let patternHtml = '';
         if (patternData && patternData.file_name && config.showPattern) {
-            const svgPath = `/m_nft_image/patterns/${patternData.file_name}.svg`;
+            const svgPath = `m_nft_image/patterns/${patternData.file_name}.svg`;
             patternHtml = generatePatternForHistory(svgPath, config.size);
         }
         
@@ -52,7 +62,7 @@ function displayNFTImageForHistory(nft, options = {}) {
                 <div style="position: relative; z-index: 2; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">
                     <img src="${modelImagePath}" 
                          alt="${modelData.name || nft.fullName || 'NFT'}" 
-                         style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;">
+                         style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;" loading="lazy" decoding="async">
                 </div>
             </div>
         `;
@@ -69,18 +79,18 @@ function displayNFTImageForHistory(nft, options = {}) {
             }
             // Если это file_id из БД
             else if (!nft.image.includes('<')) {
-                imageUrl = `/m_nft_image/base/${nft.image}`;
+                imageUrl = `m_nft_image/base/${nft.image}`;
             }
         }
         
         // Если нет пути, используем путь по умолчанию
         if (!imageUrl && nft.collectionName) {
-            imageUrl = `/m_nft_image/base/${nft.collectionName.toLowerCase().replace(/\s+/g, '-')}.png`;
+            imageUrl = `m_nft_image/base/${nft.collectionName.toLowerCase().replace(/\s+/g, '-')}.png`;
         }
         
         // Если всё ещё нет пути - пробуем из image_file_id
         if (!imageUrl && nft.image_file_id) {
-            imageUrl = `/m_nft_image/base/${nft.image_file_id}`;
+            imageUrl = `m_nft_image/base/${nft.image_file_id}`;
         }
         
         // Фон для обычного NFT
@@ -96,7 +106,7 @@ function displayNFTImageForHistory(nft, options = {}) {
                         `<img src="${imageUrl}" 
                               alt="${nft.fullName || nft.collectionName || 'NFT'}" 
                               style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;"
-                              onerror="this.onerror=null; this.style.display='none'; this.parentNode.innerHTML='<div style=\\'width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.5em;\\'>📦</div>';">` :
+                              onerror="this.onerror=null; this.style.display='none'; this.parentNode.innerHTML='<div style=\\'width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.5em;\\' loading="lazy" decoding="async">📦</div>';">` :
                         `<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.5em;">📦</div>`
                     }
                 </div>

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "MNFT Client Add-ons",
+  "description": "Client-side MNFT profile integration for ExteraGram-compatible Android clients.",
+  "author": "BAbuinNe",
+  "homepage": "https://github.com/BAbuinNe/Mnft-bot",
+  "plugins": [
+    {
+      "id": "mnft_profile",
+      "name": "MNFT Profiles",
+      "description": "Open public MNFT profiles from Telegram profile actions.",
+      "author": "BAbuinNe",
+      "version": "0.3.0",
+      "icon": "exteraPlugins/1",
+      "app_version": ">=12.5.1",
+      "sdk_version": ">=1.4.4.3",
+      "category": [
+        "integrations",
+        "appearance"
+      ],
+      "file": "mnft_profile.plugin",
+      "sha256": "d653f4b0680a647cac3e42c3b5dcf71a1623dc7a0485c8744937b3d0a0434d42",
+      "size": 7505
+    }
+  ]
+}

@@ -16,11 +16,11 @@ function generateUpgradedNFTDisplay(nft, containerSelector, size = 'medium') {
     if (!isUpgraded) {
         // Для обычного NFT
         const rarityColor = getRarityColor(nft.rarity);
-        const hasImage = nft.image && (nft.image.startsWith('/') || nft.image.startsWith('http'));
+        const hasImage = nft.image && /^(?:\/|https?:|m_nft_image\/)/.test(nft.image);
         
         if (hasImage) {
             container.innerHTML = `
-                <img src="${nft.image}" 
+                <img src="${window.giftImage(nft.image)}"
                      alt="${nft.fullName}" 
                      style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px; z-index: 2;">
             `;
@@ -48,7 +48,7 @@ function generateUpgradedNFTDisplay(nft, containerSelector, size = 'medium') {
     
     // 2. Паттерн (ТОЧНО как в истории - 3 круга)
     if (nft.patternData && nft.patternData.file_name) {
-        const svgPath = `/m_nft_image/patterns/${nft.patternData.file_name}.svg`;
+        const svgPath = `m_nft_image/patterns/${nft.patternData.file_name}.svg`;
         // ПЕРЕДАЕМ ЦВЕТ ФОНА ДЛЯ АДАПТАЦИИ
         const bgColor = nft.backgroundData?.back_0 || null;
         patternHtml = getNFTPatternForModal(svgPath, size, bgColor);
@@ -2038,7 +2038,7 @@ function updateNFTModalImage(nft) {
             'border-radius: 30px 30px 0 0; position: relative; overflow: hidden; min-height: 200px;';
         
         if (nft.patternData && nft.patternData.file_name) {
-            const svgPath = `/m_nft_image/patterns/${nft.patternData.file_name}.svg`;
+            const svgPath = `m_nft_image/patterns/${nft.patternData.file_name}.svg`;
             // ПЕРЕДАЕМ ЦВЕТ ФОНА ДЛЯ АДАПТАЦИИ
             const bgColor = nft.backgroundData?.back_0 || null;
             const patternHtml = getNFTCardFullPatternForHeader(svgPath, bgColor);
@@ -2071,8 +2071,8 @@ function updateNFTModalImage(nft) {
             nftPreview.innerHTML = giftArtwork;
             nftPreview.style.background = 'transparent';
             window.mountGiftAnimations?.(nftPreview);
-        } else if (nft.image && (nft.image.startsWith('/') || nft.image.startsWith('http'))) {
-            nftPreview.innerHTML = `<img src="${nft.image}" alt="${nft.fullName}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 12px;">`;
+        } else if (nft.image && /^(?:\/|https?:|m_nft_image\/)/.test(nft.image)) {
+            nftPreview.innerHTML = `<img src="${window.giftImage(nft.image)}" alt="${nft.fullName}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 12px;">`;
         } else {
             nftPreview.innerHTML = `<span style="font-size: 3.5em; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">${nft.image || '🎴'}</span>`;
         }

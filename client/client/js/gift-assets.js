@@ -1,6 +1,39 @@
 (function () {
     const assetBase = 'assets/gifts/';
 
+    // Resolve both server paths and relative client paths below the Pages project.
+    const originals = new Map([
+        ['march calendar','IMG_4229.PNG'], ['march','IMG_4229.PNG'],
+        ['cap','IMG_1951.png'], ['pepe','IMG_1948.PNG'], ['pencil','IMG_1950.PNG']
+    ]);
+    function giftImage(value, small = false) {
+        const raw = String(value || '').trim();
+        const match = raw.match(/(?:^|\/)m_nft_image\/(base|Cap|Pencil|Pepe|Cars)\/([^/?#]+)\.(png|webp)(?:[?#].*)?$/i);
+        if (!match) return raw;
+        const folder = match[1].toLowerCase() === 'base' ? 'base' : modelFolder(match[1]);
+        const filename = match[2];
+        const ext = folder === 'Cars' ? 'webp' : filename === 'IMG_1951' ? 'png' : 'PNG';
+        const path = small ? 'assets/thumbs/'+folder+'/'+filename+'.webp' :
+            'm_nft_image/'+folder+'/'+filename+'.'+ext;
+        return new URL(path, document.baseURI).href;
+    }
+    window.giftImage = giftImage;
+    document.addEventListener('error', event => {
+        const img = event.target;
+        if (!(img instanceof HTMLImageElement)) return;
+        const url = new URL(img.src, document.baseURI);
+        if (url.origin !== location.origin) return;
+        if (url.pathname.includes('/assets/thumbs/') && !img.dataset.originalTried) {
+            img.dataset.originalTried = '1';
+            img.src = giftImage(url.pathname.replace('/assets/thumbs/', '/m_nft_image/'));
+        } else if (url.pathname.endsWith('/assets/gifts/candy-cow.webp')) {
+            img.src = assetBase + 'candy-cow.gif';
+        } else if (url.pathname.includes('/m_nft_image/') && !img.dataset.placeholder) {
+            img.dataset.placeholder = '1';
+            img.src = 'm_nft_image/gift.png';
+        }
+    }, true);
+
     function normalizedGiftName(gift) {
         return [gift?.collectionName, gift?.collection_name, gift?.fullName, gift?.name, gift?.title]
             .filter(Boolean).join(' ').toLowerCase().replace(/[^a-zа-яё0-9]+/gi, ' ').trim();
@@ -8,8 +41,12 @@
 
     function getGiftArtwork(gift) {
         const name = normalizedGiftName(gift);
+        const collection = String(gift?.collectionName || gift?.collection_name || gift?.fullName || gift?.name || '').split('#')[0].trim().toLowerCase();
+        if (originals.has(collection) && !gift.modelData?.file_name) {
+            return {type:'image', src:'m_nft_image/base/'+originals.get(collection), label:collection};
+        }
         if (name.includes('lol pop') || name.includes('lolpop')) return { type: 'animation', label: 'LOL POP' };
-        if (name.includes('candy cow') || name.includes('candycow')) return { type: 'image', src: `${assetBase}candy-cow.gif`, label: 'Candy cow' };
+        if (name.includes('candy cow') || name.includes('candycow')) return { type: 'image', src: `${assetBase}candy-cow.webp`, label: 'Candy cow' };
         if (/(^| )car( |$)/.test(name) || name.includes('porsche')) return { type: 'image', src: `${assetBase}car.svg`, label: 'CAR' };
         return null;
     }
@@ -44,7 +81,7 @@
         if (!/\.(png|webp|jpe?g|avif)$/i.test(parts[lastIndex])) {
             parts[lastIndex] += parts[0] === 'Cars' ? '.webp' : '.PNG';
         }
-        return '/m_nft_image/' + parts.map(encodeURIComponent).join('/');
+        return 'm_nft_image/' + parts.map(encodeURIComponent).join('/');
     }
 
     async function fetchNFTModels() {
@@ -109,7 +146,7 @@
         if (artwork.type === 'animation') {
             return `<div class="${className} gift-art-animation" data-gift-animation="lol-pop" role="img" aria-label="${artwork.label}"></div>`;
         }
-        return `<img class="${className} gift-art-image" src="${artwork.src}" alt="${artwork.label}" loading="lazy">`;
+        return `<img class="${className} gift-art-image" src="${giftImage(artwork.src, className === 'nft-image' || className === 'gift-artwork')}" alt="${artwork.label}" loading="lazy" decoding="async">`;
     }
 
     function mountGiftAnimations(root = document) {

@@ -1,3 +1,4 @@
+import { getModelImagePath } from '../../car-models.js';
 import dotenv from 'dotenv';
 import { Api } from "telegram";
 dotenv.config();
@@ -20,7 +21,7 @@ export class SocketModule {
             holders: { data: null, timestamp: 0 },
             referrals: { data: null, timestamp: 0 }
         };
-        this.CACHE_TTL = 3600000; // 60 секунд
+        this.CACHE_TTL = 60000; // 60 секунд
         
         this.currencyService = new CurrencyService(redisClient);
         this.nftService = new NFTService(db);
@@ -1569,14 +1570,14 @@ export class SocketModule {
                             nfts: nfts.slice(0, 60).map(nft => ({
                                 id: nft.id, number: nft.number, collectionName: nft.collectionName,
                                 fullName: nft.fullName,
-                                imageUrl: nft.name ? `/m_nft_image/base/${encodeURIComponent(nft.name)}` : '',
+                                imageUrl: nft.modelData?.file_name ? getModelImagePath(nft.collectionName, nft.modelData.file_name) : nft.name ? `/m_nft_image/base/${encodeURIComponent(nft.name)}` : '',
                                 update: nft.update
                             }))
                         }
                     });
                 } catch (error) {
                     console.error('Public profile error:', error);
-                    socket.emit('public_profile', { success: false, error: 'Unable to load profile' });
+                    socket.emit('public_profile', { success: false, error: 'Unable to load profile', userId: Number(data?.userId) });
                 }
             });
 

@@ -81,8 +81,8 @@ function displayGlobalSalesHistory(transfers) {
             imageContent = generateUpgradedNFTImageForHistory(transfer);
         } else if (transfer.imageFileId) {
             // Базовое изображение NFT
-            const imageUrl = `/m_nft_image/base/${transfer.imageFileId}`;
-            imageContent = `<img src="${imageUrl}" alt="${nftName}" style="display: flex; width: 75%; height: 100%; object-fit: contain; border-radius: 17px;">`;
+            const imageUrl = `m_nft_image/base/${transfer.imageFileId}`;
+            imageContent = `<img src="${imageUrl}" alt="${nftName}" style="display: flex; width: 75%; height: 100%; object-fit: contain; border-radius: 17px;" loading="lazy" decoding="async">`;
         } else {
             // Эмодзи по умолчанию
             imageContent = `<span>${transfer.emoji || '🎴'}</span>`;
@@ -144,7 +144,7 @@ function generateUpgradedNFTImageForHistory(transaction) {
     
     // Паттерн для улучшенного NFT (только 2 ряда)
     if (transaction.patternData && transaction.patternData.file_name) {
-        const svgPath = `/m_nft_image/patterns/${transaction.patternData.file_name}.svg`;
+        const svgPath = `m_nft_image/patterns/${transaction.patternData.file_name}.svg`;
         patternHtml = getUpgradedNFTPatternForHistory(svgPath, transaction.backgroundData.back_0);
     }
     
@@ -157,7 +157,7 @@ function generateUpgradedNFTImageForHistory(transaction) {
                 ${patternHtml}
                 <img src="${modelImagePath}" 
                      alt="${transaction.modelData.name}" 
-                     style="display: flex; margin: auto; width: 75%; height: 100%; position: relative; object-fit: contain; z-index: 2;">
+                     style="display: flex; margin: auto; width: 75%; height: 100%; position: relative; object-fit: contain; z-index: 2;" loading="lazy" decoding="async">
             </div>
         `;
     }

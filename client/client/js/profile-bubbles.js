@@ -1,0 +1,64 @@
+(() => {
+    const layer = document.querySelector('#profile .profile-bubbles');
+    const slots = [[12,39],[25,17],[72,17],[88,39],[16,74],[36,82],[64,82],[84,74]];
+    function preview(button, nft) {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'gift-focus';
+        dialog.innerHTML = '<button aria-label="Закрыть" class="dismiss">×</button><div class="sphere"></div><h3></h3><button class="details">Открыть карточку</button>';
+        dialog.querySelector('.sphere').append(button.firstChild.cloneNode(true));
+        dialog.querySelector('h3').textContent = nft.fullName || nft.collectionName;
+        dialog.querySelector('.dismiss').onclick = () => dialog.close();
+        dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
+        dialog.querySelector('.details').onclick = () => {
+            dialog.close();
+            window.viewNFT(Number(nft.id));
+        };
+        const src = button.querySelector('img')?.dataset.original;
+        if (src) {
+            const url = new URL(src);
+            const path = url.pathname.match(/(?:m_nft_image|assets\/gifts)\/[\w%./-]+\.(?:png|webp|gif|jpe?g)$/i);
+            if (path && url.origin === location.origin) {
+                const copy = document.createElement('button');
+                copy.textContent = 'Скопировать код для плагина';
+                copy.onclick = async () => {
+                    try {
+                        await navigator.clipboard.writeText(path[0]);
+                        copy.textContent = 'Вставьте код в MNFT Profiles';
+                    } catch {
+                        window.prompt('Скопируйте код в MNFT Profiles', path[0]);
+                    }
+                };
+                dialog.append(copy);
+            }
+        }
+        dialog.onclose = () => dialog.remove();
+        document.body.append(dialog);
+        dialog.showModal();
+    }
+    window.renderProfileBubbles = function (nfts) {
+        if (!layer) return;
+        layer.replaceChildren();
+        const gifts = (nfts || []).filter(n => Number.isSafeInteger(+n.id) && +n.id > 0).slice(0, slots.length);
+        for (const [i,nft] of gifts.entries()) {
+            const button = document.createElement('button');
+            button.className = 'profile-bubble';
+            button.setAttribute('aria-label', 'Открыть ' + (nft.fullName || 'NFT'));
+            button.style.cssText = '--x:'+slots[i][0]+'%;--y:'+slots[i][1]+'%;--delay:'+(-i*0.6)+'s';
+            const img = document.createElement('img');
+            img.alt = '';
+            img.decoding = 'async';
+            const model = nft.modelData?.file_name;
+            let source = model ? window.getModelImagePath(nft.collectionName,model) :
+                window.getGiftArtwork(nft)?.src || (nft.name ? 'm_nft_image/base/'+encodeURIComponent(nft.name) : nft.image);
+            if (source === 'assets/gifts/candy-cow.webp') source = 'assets/gifts/candy-cow.gif';
+            img.onerror = () => { if (img.dataset.placeholder) button.textContent = '🎁'; };
+            if (typeof source === 'string' && /^\/?(m_nft_image|assets)\//.test(source)) {
+                img.dataset.original = new URL(window.giftImage(source), document.baseURI).href;
+                img.src = source === 'assets/gifts/candy-cow.gif' ? 'assets/gifts/candy-cow.webp' : window.giftImage(source,true);
+                button.append(img);
+            } else button.textContent = '🎁';
+            button.onclick = () => preview(button,nft);
+            layer.append(button);
+        }
+    };
+})();

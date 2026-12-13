@@ -324,8 +324,8 @@ async function getFilterContent(filterType) {
 
                 let imageHtml = collection.image_file_id ? 
                     `<div class="filter-item-image">
-                        <img src="/m_nft_image/base/${collection.image_file_id}" 
-                             style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;">
+                        <img src="m_nft_image/base/${collection.image_file_id}"
+                             style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;" loading="lazy" decoding="async">
                      </div>` :
                     `<span style="font-size: 1.2em; margin-right: 8px;">🎴</span>`;
 
@@ -441,7 +441,7 @@ async function getFilterContent(filterType) {
                             <div class="filter-item-image" style="width: 40px; height: 40px; margin-right: 12px; overflow: hidden;">
                                 <img src="${imagePath}" 
                                      alt="${escapeHtml(model.name)}" 
-                                     style="width: 100%; height: 100%; object-fit: contain;">
+                                     style="width: 100%; height: 100%; object-fit: contain;" loading="lazy" decoding="async">
                             </div>
                         `;
                     } else {
@@ -497,11 +497,11 @@ async function getFilterContent(filterType) {
                 const isSelected = currentFilters.symbol.includes(patternId.toString());
                 
                 const svgPath = pattern.file_name ? 
-                    `/m_nft_image/patterns/${pattern.file_name}.svg` : null;
+                    `m_nft_image/patterns/${pattern.file_name}.svg` : null;
                 
                 let imageHtml = svgPath ?
                     `<div class="filter-item-image">
-                        <img src="${svgPath}" style="width: 25px; height: 25px; object-fit: contain;">
+                        <img src="${svgPath}" style="width: 25px; height: 25px; object-fit: contain;" loading="lazy" decoding="async">
                      </div>` :
                     `<span style="font-size: 1.2em; margin-right: 8px;">🎨</span>`;
                 
@@ -702,7 +702,8 @@ async function fetchCollections(forceRefresh = false) {
                 });
             });
         } else {
-            const response = await fetch('/api/collections');
+            const response = await fetch('https://mnft-bot-backend.vercel.app/api/collections');
+            if (!response.ok) throw new Error(`Collections HTTP ${response.status}`);
             const data = await response.json();
             collections = data.success ? data.collections : [];
         }
@@ -1249,7 +1250,8 @@ async function loadInventoryItems() {
             userNFTs = await new Promise((resolve, reject) => {
                 const timeoutId = setTimeout(() => {
                     console.log('⚠️ Таймаут загрузки инвентаря');
-                    resolve([]);
+                    window.socket.off('user_nfts_with_filters', handleResponse);
+                    reject(new Error('Сервер не ответил. Откройте профиль ещё раз.'));
                 }, 10000);
                 
                 const handleResponse = (data) => {
@@ -1264,10 +1266,13 @@ async function loadInventoryItems() {
                         
                         // Кэшируем NFT
                         window.cachedUserNFTs = data.nfts;
+                        if (!filterData.collection && !filterData.model && !filterData.background && !filterData.symbol && !filterData.sort) {
+                            window.renderProfileBubbles?.(data.nfts);
+                        }
                         resolve(data.nfts);
                     } else {
                         console.error('❌ Ошибка загрузки инвентаря:', data.error);
-                        resolve([]);
+                        reject(new Error('Не удалось получить подарки'));
                     }
                 };
                 
@@ -1307,7 +1312,7 @@ async function loadInventoryItems() {
                 .replace(/\s+#\s*\d+\s*$/, '')
                 .trim();
             const patternHtml = (isUpgraded && nft.patternData && nft.patternData.file_name) 
-                ? getNFTCardFullPatternProfile(`/m_nft_image/patterns/${nft.patternData.file_name}.svg`,
+                ? getNFTCardFullPatternProfile(`m_nft_image/patterns/${nft.patternData.file_name}.svg`,
                     nft.backgroundData?.back_0)
                 : '';
 
@@ -1345,7 +1350,7 @@ async function loadInventoryItems() {
             
             return `
                 <div class="inventory-item in" onclick="viewNFT(${nft.id})" 
-                     style="${cardBackgroundStyle} animation-delay: ${index * 0.05}s; position: relative;">
+                     style="${cardBackgroundStyle} animation-delay: ${Math.min(index, 6) * 0.025}s; position: relative;">
             
                     ${patternHtml}
             
@@ -1529,9 +1534,9 @@ function generateNFTImageHTML(nft) {
         
         return `
             <div style="width: 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center;">
-                <img src="${modelImagePath}" 
+                <img src="${window.giftImage(modelImagePath,true)}"
                      alt="${nft.modelData.name}" 
-                     style="width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 2;">
+                     style="width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 2;" loading="lazy" decoding="async">
             </div>
         `;
     } else {
@@ -1540,8 +1545,8 @@ function generateNFTImageHTML(nft) {
             return nft.image;
         }
         
-        if (typeof nft.image === 'string' && (nft.image.startsWith('/') || nft.image.startsWith('http'))) {
-            return `<img src="${nft.image}" alt="${nft.fullName}" style="width: 100%; height: 100%; object-fit: contain;">`;
+        if (typeof nft.image === 'string' && /^(?:\/|https?:|m_nft_image\/)/.test(nft.image)) {
+            return `<img src="${nft.image.replace(/^\/m_nft_image\//,'m_nft_image/')}" alt="${nft.fullName}" style="width: 100%; height: 100%; object-fit: contain;" loading="lazy" decoding="async">`;
         }
         
         return `<span style="font-size: 2em;">${nft.image || '🎴'}</span>`;
@@ -2009,12 +2014,33 @@ function refreshProfileFiltersCache() {
 }
 
 // Инициализация инвентаря
+let inventoryInitPromise = null;
+let inventoryInitialized = false;
+let inventoryConnectHandlerAttached = false;
 async function initInventory() {
-    await fetchCollections();
-    await loadInventoryItems();
-    updateActiveFilters();
-    refreshProfileFiltersCache();
-    setupFilterModalClickOutside();
+    if (!window.socket?.connected) {
+        if (window.socket && !inventoryConnectHandlerAttached) {
+            inventoryConnectHandlerAttached = true;
+            window.socket.once('connect', () => {
+                inventoryConnectHandlerAttached = false;
+                if (document.getElementById('profile')?.classList.contains('active')) initInventory();
+            });
+        }
+        return;
+    }
+    if (inventoryInitPromise) return inventoryInitPromise;
+    if (inventoryInitialized) return loadInventoryItems();
+    inventoryInitPromise = (async () => {
+        await loadInventoryItems();
+        updateActiveFilters();
+        setupFilterModalClickOutside();
+        inventoryInitialized = true;
+    })();
+    try {
+        await inventoryInitPromise;
+    } finally {
+        inventoryInitPromise = null;
+    }
 }
 
 // Экспорт функций
