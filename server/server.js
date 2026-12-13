@@ -312,7 +312,7 @@ app.post('/webhook/telegram', async (req, res) => {
             reply_markup: {
                 inline_keyboard: [[{
                     text: '🚀 Открыть Маркет NFT',
-                    web_app: { url: 'https://babuinne.github.io/Mnft-bot/?v=20261213-3' }
+                    web_app: { url: 'https://babuinne.github.io/Mnft-bot/?v=20261213-4' }
                 }], [{
                     text: '📢 Channel',
                     url: 'https://t.me/mnft_channel'

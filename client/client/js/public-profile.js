@@ -7,6 +7,10 @@
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[char]));
 
+    function onBack(e) {
+        if (e.key === 'Escape' && !document.querySelector('dialog[open]')) window.closePublicProfile();
+    }
+
     function ensureModal() {
         let modal = document.getElementById('publicProfileModal');
         if (modal) return modal;
@@ -20,17 +24,10 @@
             </section>`;
         modal.addEventListener('click', event => { if (event.target === modal) window.closePublicProfile(); });
         document.body.appendChild(modal);
-        const style = document.createElement('style');
-        style.textContent = `
-            .public-profile-backdrop{position:fixed;inset:0;z-index:10050;background:#0009;display:flex;align-items:center;justify-content:center;padding:18px}
-            .public-profile-dialog{position:relative;width:min(560px,100%);max-height:min(82vh,760px);overflow:auto;background:var(--card-bg,#202027);color:var(--text-primary,#fff);border:1px solid #ffffff20;border-radius:22px;padding:24px;box-shadow:0 20px 70px #0008}
-            .public-profile-close{position:absolute;right:14px;top:10px;width:40px;height:40px;border:0;border-radius:50%;background:#ffffff18;color:inherit;font-size:28px;cursor:pointer}
-            .public-profile-head{text-align:center;padding:12px 0 20px}.public-profile-avatar{width:88px;height:88px;border-radius:50%;object-fit:cover;background:#ffffff20}.public-profile-name{font-size:21px;font-weight:700;margin:12px 0 4px}.public-profile-username{opacity:.7}
-            .public-profile-nfts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.public-profile-nft{min-width:0;aspect-ratio:1/1.12;border-radius:14px;background:#ffffff12;overflow:hidden;display:flex;flex-direction:column}.public-profile-nft img{width:100%;height:78%;object-fit:contain}.public-profile-nft span{padding:4px 6px;text-align:center;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.public-profile-loading{text-align:center;padding:40px 8px}
-            .rating-list-item,.podium-item{cursor:pointer}.public-profile-link{border:0;background:none;color:var(--accent-color,#54a9ff);font:inherit;text-align:left;cursor:pointer;padding:0}
-            @media(max-width:420px){.public-profile-dialog{padding:18px}.public-profile-nfts{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        `;
-        document.head.appendChild(style);
+        modal.tabIndex = -1;
+        modal.focus();
+        document.addEventListener('keydown', onBack);
+        document.getElementById('app').inert = true;
         return modal;
     }
 
@@ -57,27 +54,82 @@
         const avatar = /^(https:\/\/|data:image\/jpeg;base64,)/i.test(profile.photoUrl || '') ?
             `<img class="public-profile-avatar" src="${escapeHtml(profile.photoUrl)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">` :
             '<div class="public-profile-avatar" style="display:inline-flex;align-items:center;justify-content:center;font-size:38px">👤</div>';
-        const cards = (profile.nfts || []).map(nft => {
-            const imageUrl = window.giftImage(resolveNftImageUrl(nft.imageUrl), true);
-            return `
-            <article class="public-profile-nft">
-                ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="" loading="lazy" decoding="async">` : '<div style="flex:1;display:grid;place-items:center;font-size:34px">🎁</div>'}
-                <span>${escapeHtml(nft.fullName || `${nft.collectionName || 'NFT'} #${nft.number}`)}</span>
-            </article>`;
-        }).join('');
+        const gifts = profile.nfts || [];
+        const worn = gifts.find(item=>item.dressed);
         content.innerHTML = `
-            <header class="public-profile-head"><div class="profile-orbit"><div class="profile-bubbles"></div>${avatar}</div>
-                <div class="public-profile-name">${escapeHtml(name)}</div>
-                <div class="public-profile-username">${profile.username && (profile.firstName || profile.lastName) ? `@${escapeHtml(profile.username)} · ` : ''}ID ${escapeHtml(profile.id)}</div>
-                <div>${Number(profile.nftCount) || 0} NFT</div>
+            <header class="public-profile-head profile-header">
+                <div class="profile-orbit"><div class="profile-bubbles"></div>${avatar}</div>
+                <h2 class="profile-name">${escapeHtml(name)}</h2>
+                <div class="public-profile-username">${profile.username && (profile.firstName || profile.lastName) ? '@'+escapeHtml(profile.username)+' · ' : ''}ID ${escapeHtml(profile.id)}</div>
             </header>
-            ${cards ? `<div class="public-profile-nfts">${cards}</div>` : '<div class="public-profile-loading">В коллекции пока нет NFT</div>'}`;
-        window.renderProfileBubbles(profile.nfts,content.querySelector('.profile-bubbles'));
+            <div class="visitor-count">Инвентарь <span>${Number(profile.nftCount)||0} NFT</span></div>
+            <div class="visitor-filters"></div>
+            <div class="public-profile-nfts"></div>`;
+        const head = content.querySelector('header');
+        if (worn) {
+            head.style.background = getNFTCardBackground(worn).replace(/^background:\s*|;$/g,'');
+            window.decorateGift(head,worn);
+        }
+        const grid = content.querySelector('.public-profile-nfts');
+        const controls = content.querySelector('.visitor-filters');
+        const filters = [
+            ['Коллекция', n=>n.collectionName],
+            ['Модель', n=>n.modelName],
+            ['Узор', n=>n.patternData?.name],
+            ['Фон', n=>n.backgroundData?.name],
+            ['Фильтр', n=>n.forSale ? 'На продаже' : 'Не на продаже']
+        ];
+        function draw() {
+            grid.replaceChildren();
+            const shown = gifts.filter(n=>filters.every(([,value,select])=>!select.value || select.value===value(n)));
+            if (!shown.length) {
+                grid.textContent = gifts.length ? 'Нет подарков по этим фильтрам' : 'Пока нет подарков';
+                return;
+            }
+            const fragment = document.createDocumentFragment();
+            for (const nft of shown) {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'inventory-item visitor-gift';
+                card.setAttribute('aria-label',nft.fullName || 'Подарок');
+                card.style.background = getNFTCardBackground(nft).replace(/^background:\s*|;$/g,'');
+                window.decorateGift(card,nft);
+                card.innerHTML = window.nftNumberRibbonMarkup(nft);
+                const image = new Image();
+                image.alt = '';
+                image.loading = 'lazy';
+                image.decoding = 'async';
+                const src = window.giftImage(resolveNftImageUrl(nft.imageUrl), true);
+                image.src = src || 'm_nft_image/gift.png';
+                const title = document.createElement('span');
+                title.textContent = nft.collectionName || 'NFT';
+                card.append(image,title);
+                card.onclick = ()=>window.previewPublicGift(card,nft);
+                fragment.append(card);
+            }
+            grid.append(fragment);
+        }
+        for (const filter of filters) {
+            const [label,value] = filter;
+            const field = document.createElement('label');
+            field.textContent = label;
+            const select = document.createElement('select');
+            select.add(new Option('Все',''));
+            for (const option of new Set(gifts.map(value).filter(Boolean))) select.add(new Option(option,option));
+            select.onchange = draw;
+            filter.push(select);
+            field.append(select);
+            controls.append(field);
+        }
+        draw();
+        window.renderProfileBubbles(gifts,content.querySelector('.profile-bubbles'));
     }
 
     window.closePublicProfile = function () {
         const modal = document.getElementById('publicProfileModal');
         if (modal) modal.remove();
+        document.removeEventListener('keydown', onBack);
+        document.getElementById('app').inert = false;
         if (activeProfileHandler && window.socket) window.socket.off('public_profile', activeProfileHandler);
         clearTimeout(profileTimeout);
         activeProfileHandler = null;
@@ -87,7 +139,7 @@
         const numericId = Number(userId);
         if (!Number.isSafeInteger(numericId) || numericId <= 0 || !window.socket) return;
         const modal = ensureModal();
-        modal.style.display = 'flex';
+        modal.scrollTop = 0;
         const content = modal.querySelector('.public-profile-content');
         content.innerHTML = '<div class="public-profile-loading">Загрузка профиля…</div>';
         if (activeProfileHandler) window.socket.off('public_profile', activeProfileHandler);

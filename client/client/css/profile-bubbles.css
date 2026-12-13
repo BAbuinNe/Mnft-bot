@@ -29,10 +29,6 @@
 #profile .profile-filter-card-title{font-size:11px}
 #profile .profile-filter-card-content{padding-left:2px}
 #profile .profile-filter-card{padding-inline:6px}
-.profile-bubble:nth-child(3n){background-color:#f78747}
-.profile-bubble:nth-child(3n+1){background-color:#39c1cd}
-.profile-bubble:nth-child(3n+2){background-color:#91cc62}
-
 @media(max-width:440px){#profile .profile-filter-card-icon{width:24px;height:30px}}
 @media(max-width:365px){#profile .profile-filter-card-icon{display:none}}
 
@@ -42,6 +38,49 @@
 .public-profile-head .public-profile-avatar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2}
 .public-profile-backdrop .public-profile-close{z-index:5}
 .public-profile-head .profile-orbit{margin:8px auto 0}
-.public-profile-head .profile-bubble{width:clamp(34px,11vw,50px);height:auto;aspect-ratio:1}
+
 button.mnft-download{width:calc(100% - 16px);font:inherit;cursor:pointer}
 #settingsMenu .mnft-download{width:100%;margin:0;border:0;font-size:14px}
+
+.profile-bubble,.gift-focus .sphere{
+    --tint:#ad84ff;position:relative;isolation:isolate;overflow:hidden;
+    background:radial-gradient(circle at 29% 15%,#ffffff69,transparent 25%),
+        radial-gradient(circle,#ffffff08 35%,color-mix(in srgb,var(--tint) 28%,transparent) 74%,#ffffff80);
+    box-shadow:inset 0 0 8px #fff6,inset 0 -4px 10px #0002,0 3px 9px #0003
+}
+.profile-bubble{position:absolute;touch-action:none;cursor:grab;user-select:none;transition:translate .35s cubic-bezier(.2,1.55,.45,1)}
+.profile-bubble.dragging{z-index:6;cursor:grabbing;transition:none;animation-play-state:paused}
+.profile-bubble:nth-child(3n){--tint:#ffb779}
+.profile-bubble:nth-child(3n+1){--tint:#51f7fd}
+.profile-bubble:nth-child(3n+2){--tint:#aff785}
+.profile-bubble::before,.sphere::before,.visitor-gift::before,.public-profile-head::before{
+    content:'';position:absolute;inset:0;pointer-events:none;background:white;opacity:.22;
+    mask:var(--motif,url('../m_nft_image/patterns/Angel.svg')) center/23% auto space;
+    -webkit-mask:var(--motif,url('../m_nft_image/patterns/Angel.svg')) center/23% auto space
+}
+.sphere::before{mask-size:18%;opacity:.23}
+.profile-bubble img,.sphere img,.visitor-gift img,.visitor-gift>span{position:relative;z-index:1}
+.public-profile-backdrop{position:fixed;inset:0;z-index:10050;background:var(--background-dark,#19191f);overflow:auto;overscroll-behavior:contain;color:var(--text-primary,#fff)}
+.public-profile-dialog{position:relative;max-width:620px;margin:auto;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.public-profile-close{position:absolute;top:calc(12px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px));left:12px;width:40px;height:40px;border-radius:50%;border:1px solid #fff4;color:white;font-size:26px;background:#12101d66}
+.public-profile-head.profile-header{padding:calc(48px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px)) 0 18px;background:radial-gradient(ellipse at top,#9255af,#5c367e);color:white;overflow:hidden}
+.public-profile-head::before{background:black;mask-size:26px;opacity:.065}
+.public-profile-head .profile-name{margin:8px;color:white;overflow-wrap:anywhere;max-width:95%}
+.public-profile-avatar{height:80px;width:80px;border-radius:50%;background:#ffffff24;object-fit:cover}
+.public-profile-username{border-radius:24px;padding:7px 14px;background:#ffffff1a;border:1px solid #fff3;font-size:14px}
+.visitor-count,.visitor-filters label{background:var(--surface,#29292e);border:1px solid var(--border,#ffffff12);border-radius:16px}
+.visitor-count{display:flex;justify-content:space-between;font-weight:600;margin:12px 8px;padding:14px}
+.visitor-count span{color:var(--text-secondary)}
+.visitor-filters,.public-profile-nfts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 8px}
+.visitor-filters label{font-size:12px;text-align:left;color:var(--text-secondary);padding:7px 10px}
+.visitor-filters select{display:block;width:100%;border:0;background:transparent;color:var(--text-primary);font:inherit;font-weight:600}
+.visitor-filters option{background:var(--surface)}
+.public-profile-nfts .visitor-gift{position:relative;display:grid;grid-template-rows:minmax(0,1fr) 25px;aspect-ratio:1/1.14;border:0;border-radius:14px;overflow:hidden;width:100%;height:auto;padding:0;color:white;cursor:pointer}
+.visitor-gift::before{background:black;opacity:.1;mask-size:20%}
+.visitor-gift img{object-fit:contain;min-height:0;width:100%;height:100%;padding:10%}
+.visitor-gift>span{font-size:12px;background:#0002;line-height:25px}
+.visitor-gift.inventory-item>.nft-number-ribbon{height:20px;top:12px;width:110px;right:-32px}
+.visitor-gift.inventory-item>.nft-number-ribbon span{font-size:10px}
+.public-profile-loading{padding:150px 20px;text-align:center}
+.public-profile-link{border:0;background:none;color:var(--accent-color,#54a9ff);font:inherit;cursor:pointer;padding:0}
+@media(prefers-reduced-motion:reduce){.profile-bubble{transition:none}}

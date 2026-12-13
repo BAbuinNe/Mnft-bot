@@ -1600,9 +1600,16 @@ export class SocketModule {
                             lastName: identity.lastName || profile.last_name || '',
                             photoUrl: identity.avatarUrl || profile.photo_url || '',
                             nftCount: nfts.length,
-                            nfts: nfts.slice(0, 60).map(nft => ({
+                            nfts: nfts.map(nft => ({
                                 id: nft.id, number: nft.number, collectionName: nft.collectionName,
                                 fullName: nft.fullName,
+                                modelName: nft.modelData?.name,
+                                backgroundData: nft.backgroundData,
+                                patternData: nft.patternData,
+                                rarity: nft.rarity,
+                                pinned: Boolean(nft.pinned),
+                                dressed: Boolean(nft.dressed),
+                                forSale: Boolean(nft.forSale),
                                 imageUrl: nft.modelData?.file_name ? getModelImagePath(nft.collectionName, nft.modelData.file_name) : nft.name ? `/m_nft_image/base/${encodeURIComponent(nft.name)}` : '',
                                 update: nft.update
                             }))
