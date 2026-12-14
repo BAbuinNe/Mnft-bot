@@ -2,9 +2,12 @@
     const layer = document.querySelector('#profile .profile-bubbles');
     const slots = [[12,39],[25,17],[72,17],[88,39],[16,74],[36,82],[64,82],[84,74]];
     function decorate(node, nft) {
-        const pattern = nft.patternData?.file_name;
+        if (Number(nft.update) !== 1) return;
+        const pattern = nft.patternData?.file_name?.replace(/\.svg$/i,'');
         if (pattern && /^[a-z0-9 _-]+$/i.test(pattern)) {
-            node.style.setProperty('--motif', 'url("../m_nft_image/patterns/'+encodeURIComponent(pattern)+'.svg")');
+            node.classList.add('has-motif');
+            const url = new URL('m_nft_image/patterns/'+encodeURIComponent(pattern)+'.svg', document.baseURI);
+            node.style.setProperty('--motif', 'url("'+url.href+'")');
         }
         const color = nft.backgroundData?.back_0;
         if (/^[a-f0-9]{6}$/i.test(color)) node.style.setProperty('--tint','#'+color);
@@ -13,9 +16,20 @@
 
     function enableDrag(button) {
         let start, moved;
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+        const art = button.querySelector('img');
+        function deform(x,y) {
+            if (reduce.matches) return;
+            const stretch = Math.min(0.19, Math.hypot(x,y)/170);
+            const horizontal = Math.abs(x) > Math.abs(y);
+            const scale = 1 + stretch;
+            button.style.scale = horizontal ? scale+' '+1/scale : 1/scale+' '+scale;
+            if (art) art.style.translate = Math.max(-4,Math.min(4,-x/7))+'px '+Math.max(-4,Math.min(4,-y/7))+'px';
+        }
         button.onpointerdown = e => {
             if (!e.isPrimary || e.button !== 0) return;
             moved = false;
+            if (!reduce.matches) button.style.scale = '1.09 0.88';
             start = {id:e.pointerId,x:e.clientX,y:e.clientY};
             button.setPointerCapture(e.pointerId);
         };
@@ -24,6 +38,7 @@
             const x = e.clientX-start.x, y = e.clientY-start.y;
             if (!moved && Math.hypot(x,y) < 6) return;
             moved = true;
+            deform(x,y);
             button.classList.add('dragging');
             button.style.translate = x+'px '+y+'px';
         };
@@ -32,6 +47,8 @@
             start = null;
             button.classList.remove('dragging');
             button.style.translate = '';
+            button.style.scale = '';
+            if (art) art.style.translate = '';
         };
         button.addEventListener('click', e => {
             if (moved && e.detail) e.stopImmediatePropagation();
@@ -46,6 +63,7 @@
         const image = button.querySelector('img')?.cloneNode(true);
         if (image) { image.loading = 'eager'; sphere.append(image); }
         else sphere.textContent = '🎁';
+        enableDrag(sphere);
         dialog.querySelector('h3').textContent = nft.fullName || nft.collectionName;
         dialog.querySelector('.dismiss').onclick = () => dialog.close();
         dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
@@ -76,7 +94,7 @@
         document.body.append(dialog);
         dialog.showModal();
     }
-    window.previewPublicGift = (button,nft) => preview(button,nft,true);
+
     window.renderProfileBubbles = function (nfts, target = layer) {
         const guest = target !== layer;
         if (!target) return;

@@ -53,18 +53,18 @@ button.mnft-download{width:calc(100% - 16px);font:inherit;cursor:pointer}
 .profile-bubble:nth-child(3n){--tint:#ffb779}
 .profile-bubble:nth-child(3n+1){--tint:#51f7fd}
 .profile-bubble:nth-child(3n+2){--tint:#aff785}
-.profile-bubble::before,.sphere::before,.visitor-gift::before,.public-profile-head::before{
-    content:'';position:absolute;inset:0;pointer-events:none;background:white;opacity:.22;
-    mask:var(--motif,url('../m_nft_image/patterns/Angel.svg')) center/23% auto space;
-    -webkit-mask:var(--motif,url('../m_nft_image/patterns/Angel.svg')) center/23% auto space
+.has-motif::before{
+    content:'';position:absolute;inset:0;pointer-events:none;background:white;opacity:.14;
+    mask:var(--motif) center/21% auto space;
+    -webkit-mask:var(--motif) center/21% auto space
 }
-.sphere::before{mask-size:18%;opacity:.23}
+.sphere.has-motif::before{mask-size:16%;opacity:.16}
 .profile-bubble img,.sphere img,.visitor-gift img,.visitor-gift>span{position:relative;z-index:1}
 .public-profile-backdrop{position:fixed;inset:0;z-index:10050;background:var(--background-dark,#19191f);overflow:auto;overscroll-behavior:contain;color:var(--text-primary,#fff)}
 .public-profile-dialog{position:relative;max-width:620px;margin:auto;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .public-profile-close{position:absolute;top:calc(12px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px));left:12px;width:40px;height:40px;border-radius:50%;border:1px solid #fff4;color:white;font-size:26px;background:#12101d66}
 .public-profile-head.profile-header{padding:calc(48px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px)) 0 18px;background:radial-gradient(ellipse at top,#9255af,#5c367e);color:white;overflow:hidden}
-.public-profile-head::before{background:black;mask-size:26px;opacity:.065}
+.public-profile-head.has-motif::before{background:black;mask-size:20px;opacity:.06;mask-repeat:no-repeat;mask-image:var(--motif),var(--motif),var(--motif),var(--motif),var(--motif),var(--motif);mask-position:18% 19%,50% 10%,82% 19%,8% 65%,92% 65%,50% 75%}
 .public-profile-head .profile-name{margin:8px;color:white;overflow-wrap:anywhere;max-width:95%}
 .public-profile-avatar{height:80px;width:80px;border-radius:50%;background:#ffffff24;object-fit:cover}
 .public-profile-username{border-radius:24px;padding:7px 14px;background:#ffffff1a;border:1px solid #fff3;font-size:14px}
@@ -76,7 +76,11 @@ button.mnft-download{width:calc(100% - 16px);font:inherit;cursor:pointer}
 .visitor-filters select{display:block;width:100%;border:0;background:transparent;color:var(--text-primary);font:inherit;font-weight:600}
 .visitor-filters option{background:var(--surface)}
 .public-profile-nfts .visitor-gift{position:relative;display:grid;grid-template-rows:minmax(0,1fr) 25px;aspect-ratio:1/1.14;border:0;border-radius:14px;overflow:hidden;width:100%;height:auto;padding:0;color:white;cursor:pointer}
-.visitor-gift::before{background:black;opacity:.1;mask-size:20%}
+.visitor-gift.has-motif::before,.visitor-detail header.has-motif::before{
+    background:black;opacity:.085;mask-size:16% auto;mask-repeat:no-repeat;
+    mask-image:var(--motif),var(--motif),var(--motif),var(--motif),var(--motif),var(--motif);
+    mask-position:10% 12%,52% 6%,93% 39%,6% 53%,23% 82%,81% 79%;
+}
 .visitor-gift img{object-fit:contain;min-height:0;width:100%;height:100%;padding:10%}
 .visitor-gift>span{font-size:12px;background:#0002;line-height:25px}
 .visitor-gift.inventory-item>.nft-number-ribbon{height:20px;top:12px;width:110px;right:-32px}
@@ -84,3 +88,25 @@ button.mnft-download{width:calc(100% - 16px);font:inherit;cursor:pointer}
 .public-profile-loading{padding:150px 20px;text-align:center}
 .public-profile-link{border:0;background:none;color:var(--accent-color,#54a9ff);font:inherit;cursor:pointer;padding:0}
 @media(prefers-reduced-motion:reduce){.profile-bubble{transition:none}}
+
+.visitor-detail{width:min(92vw,390px);max-height:85dvh;margin:auto;border:0;border-radius:24px;padding:0 0 16px;color:var(--text-primary,#fff);background:var(--surface,#25252d);overflow:auto}
+.visitor-detail::backdrop{background:#0009;backdrop-filter:blur(6px)}
+.visitor-detail header{position:relative;display:grid;place-items:center;padding:18px}
+.visitor-detail img{position:relative;width:min(46vw,185px);height:min(46vw,185px);object-fit:contain}
+.visitor-detail button{position:absolute;top:10px;right:10px;border:0;border-radius:50%;background:#0005;color:white;width:38px;height:38px;font-size:25px;z-index:2}
+.visitor-detail h2{text-align:center;font-size:21px;margin:17px 0}
+.visitor-detail dl{display:grid;grid-template-columns:auto minmax(0,1fr);margin:0 14px;padding:10px 14px;background:#0002;border-radius:16px;gap:12px}
+.visitor-detail dt{color:var(--text-secondary)}
+.visitor-detail dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.gift-focus .sphere{touch-action:none;cursor:grab}
+@media(prefers-reduced-motion:no-preference){
+    .profile-bubble,.gift-focus .sphere{scale:1 1;transition:scale .48s cubic-bezier(.16,1.8,.4,1),translate .48s cubic-bezier(.18,1.4,.33,1)}
+    .profile-bubble.dragging,.gift-focus .sphere.dragging{transition:scale .1s ease-out}
+    .profile-bubble img,.gift-focus .sphere img{animation:gift-float 3.8s ease-in-out infinite;animation-delay:var(--delay,0s);transition:translate .4s ease-out;pointer-events:none}
+    .gift-focus .sphere img{animation-duration:5s}
+    @keyframes gift-float{
+        0%,100%{transform:translate(-3%,4%) rotate(-5deg)}
+        35%{transform:translate(4%,-6%) rotate(4deg)}
+        70%{transform:translate(6%,2%) rotate(-1deg)}
+    }
+}

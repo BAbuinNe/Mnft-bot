@@ -47,6 +47,41 @@
         }
     }
 
+    function showGift(card, nft, owner) {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'visitor-detail';
+        dialog.setAttribute('aria-label', nft.fullName || 'Подарок');
+        dialog.innerHTML = '<header><button aria-label="Закрыть">×</button></header><h2></h2><dl></dl>';
+        const header = dialog.querySelector('header');
+        header.style.background = card.style.background;
+        window.decorateGift(header, nft);
+        const image = card.querySelector('img').cloneNode();
+        image.loading = 'eager';
+        header.append(image);
+        dialog.querySelector('h2').textContent = nft.fullName || nft.collectionName;
+        const rows = [['Владелец',owner],['Коллекция',nft.collectionName],['Редкость',nft.rarity]];
+        if (Number(nft.update) === 1) {
+            rows.push(['Модель',nft.modelName],['Фон',nft.backgroundData?.name],['Узор',nft.patternData?.name]);
+        }
+        rows.push(['Статус',nft.forSale ? 'На продаже' : 'В коллекции']);
+        for (const [label,value] of rows) {
+            if (!value) continue;
+            const dt = document.createElement('dt'), dd = document.createElement('dd');
+            dt.textContent = label;
+            dd.textContent = value;
+            dialog.querySelector('dl').append(dt,dd);
+        }
+        dialog.querySelector('button').onclick = () => dialog.close();
+        dialog.onclick = event => {
+            if (event.target !== dialog) return;
+            const r = dialog.getBoundingClientRect();
+            if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+        };
+        dialog.onclose = () => dialog.remove();
+        document.body.append(dialog);
+        dialog.showModal();
+    }
+
     function renderProfile(profile) {
         const content = document.querySelector('#publicProfileModal .public-profile-content');
         const name = [profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
@@ -54,7 +89,8 @@
         const avatar = /^(https:\/\/|data:image\/jpeg;base64,)/i.test(profile.photoUrl || '') ?
             `<img class="public-profile-avatar" src="${escapeHtml(profile.photoUrl)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">` :
             '<div class="public-profile-avatar" style="display:inline-flex;align-items:center;justify-content:center;font-size:38px">👤</div>';
-        const gifts = profile.nfts || [];
+        const gifts = (profile.nfts || []).map(n => Number(n.update) === 1 ? n :
+            {...n, patternData:null, modelName:null, backgroundData:null});
         const worn = gifts.find(item=>item.dressed);
         content.innerHTML = `
             <header class="public-profile-head profile-header">
@@ -104,7 +140,7 @@
                 const title = document.createElement('span');
                 title.textContent = nft.collectionName || 'NFT';
                 card.append(image,title);
-                card.onclick = ()=>window.previewPublicGift(card,nft);
+                card.onclick = ()=>showGift(card,nft,profile.username ? '@'+profile.username : name);
                 fragment.append(card);
             }
             grid.append(fragment);
