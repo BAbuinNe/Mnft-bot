@@ -11,7 +11,7 @@
         const match = raw.match(/(?:^|\/)m_nft_image\/(base|Cap|Pencil|Pepe|Cars)\/([^/?#]+)\.(png|webp)(?:[?#].*)?$/i);
         if (!match) return raw;
         if (match[1].toLowerCase() === 'base' && match[2].toUpperCase() === 'IMG_4229') {
-            return assetBase + 'march-calendar.webp';
+            return assetBase + 'march-8.webp';
         }
         const folder = match[1].toLowerCase() === 'base' ? 'base' : modelFolder(match[1]);
         const filename = match[2];
@@ -26,7 +26,7 @@
         if (!(img instanceof HTMLImageElement)) return;
         const url = new URL(img.src, document.baseURI);
         if (url.origin !== location.origin) return;
-        if (url.pathname.endsWith('/assets/gifts/march-calendar.webp')) {
+        if (url.pathname.endsWith('/assets/gifts/march-8.webp')) {
             img.dataset.originalTried = '1';
             img.src = 'm_nft_image/base/IMG_4229.PNG';
         } else if (url.pathname.includes('/assets/thumbs/') && !img.dataset.originalTried) {
