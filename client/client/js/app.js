@@ -392,26 +392,16 @@ function showSection(sectionId) {
 }
 
 function updateNavigation(sectionId) {
-    const navItems = document.querySelectorAll('.nav-item');
-    const sectionMap = {
-        'home': 0,
-        'rating': 1,
-        'market': 2,
-        'profile': 3,
-        'history': 4
-    };
-    
-    navItems.forEach((item, index) => {
-        item.classList.remove('active');
+    const nav = document.querySelector('.bottom-nav');
+    const active = sectionId === 'history' ? 'market' : sectionId === 'referral' ? 'profile' : sectionId;
+    nav.querySelectorAll('.nav-item').forEach((item, index) => {
+        const selected = item.dataset.section === active;
+        item.classList.toggle('active', selected);
+        if (selected) {
+            item.setAttribute('aria-current','page');
+            nav.style.setProperty('--tab', index);
+        } else item.removeAttribute('aria-current');
     });
-    
-    // Подсвечиваем только основные секции (не модальные)
-    if (sectionMap.hasOwnProperty(sectionId)) {
-        const navIndex = sectionMap[sectionId];
-        if (navItems[navIndex]) {
-            navItems[navIndex].classList.add('active');
-        }
-    }
 }
 
 // Добавляем функцию обновления баланса в маркете

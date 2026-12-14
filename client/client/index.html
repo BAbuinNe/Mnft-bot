@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>M NFT</title>
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=20261214-dock">
     <link rel="stylesheet" href="css/nft-modal.css">
     <link rel="stylesheet" href="css/referral.css">
     <link rel="stylesheet" href="css/profile.css">
@@ -30,7 +30,7 @@
                connect-src *;
                style-src * 'unsafe-inline';
                img-src * data: blob:;">
-    <link rel="stylesheet" href="css/profile-bubbles.css?v=20261214-bubbles">
+    <link rel="stylesheet" href="css/profile-bubbles.css?v=20261214-dock">
 </head>
 <body>
     <div id="app">
@@ -225,6 +225,8 @@
                     </div>
                 </div>
             
+
+                <div class="market-switch"><button type="button" onclick="showSection('market')" aria-current="page">Каталог</button><button type="button" onclick="showSection('history')" >История продаж</button></div>
                 <!-- Фильтры (аналогичные профилю) -->
                 <div class="profile-filter-cards">
                     <div class="profile-filter-card" onclick="openMarketFilterModal('collection')">
@@ -412,6 +414,8 @@
                     <h1 class="hero-title">Все продажи NFT</h1>
                     <p class="hero-subtitle">Глобальная история торговли</p>
                 </div>
+                <div class="market-switch"><button type="button" onclick="showSection('market')" >Каталог</button><button type="button" onclick="showSection('history')" aria-current="page">История продаж</button></div>
+
             
                 <div id="historyList">
                     <!-- История продаж будет загружена здесь -->
@@ -442,57 +446,44 @@
         </div>
 
         <!-- Bottom Navigation -->
-        <nav class="bottom-nav">
-            <div class="nav-item active" onclick="showSection('home')">
-                <div class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="m12 5.69l5 4.5V18h-2v-6H9v6H7v-7.81zM12 3L2 12h3v8h6v-6h2v6h6v-8h3"/></svg></div>
-                <span>Главная</span>
-            </div>
-            <div class="nav-item" onclick="showSection('rating')">
-                <div class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></div>
-                <span>Рейтинг</span>
-            </div>
-            <div class="nav-item" onclick="showSection('market')">
-                <div class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M5.06 3c-.43 0-.84.14-1.22.42s-.6.64-.7 1.08L2.11 8.91c-.25 1.09-.05 2.04.61 2.86l.28.28V19c0 .5.2 1 .61 1.39S4.5 21 5 21h14c.5 0 1-.2 1.39-.61S21 19.5 21 19v-6.95l.28-.28c.66-.82.86-1.77.61-2.86L20.86 4.5c-.13-.44-.36-.8-.73-1.08A1.88 1.88 0 0 0 18.94 3zm13.83 1.97l1.08 4.41c.09.43 0 .82-.28 1.17c-.25.31-.56.45-.94.45c-.31 0-.58-.1-.8-.34c-.22-.23-.34-.5-.37-.82L16.97 5zM5.06 5h1.97l-.61 4.84C6.3 10.63 5.91 11 5.25 11c-.41 0-.72-.14-.94-.45c-.28-.35-.37-.74-.28-1.17zm3.99 0H11v4.7c0 .35-.11.65-.36.92c-.25.26-.56.38-.94.38c-.34 0-.63-.12-.86-.41S8.5 10 8.5 9.66V9.5zM13 5h1.95l.55 4.5c.08.42 0 .77-.29 1.07c-.26.3-.6.43-1.01.43c-.31 0-.59-.12-.84-.38A1.3 1.3 0 0 1 13 9.7zm-5.55 7.05c.63.62 1.41.95 2.35.95c.84 0 1.58-.33 2.2-.95c.69.62 1.45.95 2.3.95c.87 0 1.62-.33 2.25-.95c.56.62 1.31.95 2.25.95h.23v6H5v-6h.25c.91 0 1.64-.33 2.2-.95"/></svg></div>
-                <span>Маркет</span>
-            </div>
-            <div class="nav-item" onclick="showSection('profile')">
-                <div class="nav-icon">
-                    <svg width="22" height="22" viewBox="0 0 25 25" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12.5001 13.6232C14.8537 13.6232 16.7617 11.7151 16.7617 9.36151C16.7617 7.00784 14.8537 5.09983 12.5001 5.09983C10.1464 5.09983 8.23838 7.00784 8.23838 9.36151C8.23838 11.7151 10.1464 13.6232 12.5001 13.6232ZM14.5111 9.36151C14.5111 10.4722 13.6108 11.3726 12.5001 11.3726C11.3894 11.3726 10.489 10.4722 10.489 9.36151C10.489 8.25083 11.3894 7.35046 12.5001 7.35046C13.6108 7.35046 14.5111 8.25083 14.5111 9.36151Z" fill="currentColor" stroke="currentColor" stroke-width="0.159722"></path>
-                        <path d="M12.5 0.920139C6.10462 0.920139 0.920139 6.10462 0.920139 12.5C0.920139 18.8953 6.10462 24.0799 12.5 24.0799C18.8953 24.0799 24.0799 18.8953 24.0799 12.5C24.0799 6.10462 18.8953 0.920139 12.5 0.920139ZM12.5674 14.511C9.52787 14.511 6.82211 15.9403 5.08557 18.163C3.88438 16.5927 3.17077 14.6298 3.17077 12.5C3.17077 7.34761 7.34761 3.17077 12.5 3.17077C17.6524 3.17077 21.8292 7.34761 21.8292 12.5C21.8292 14.5906 21.1416 16.5204 19.9803 18.0758C18.2416 15.903 15.567 14.511 12.5674 14.511ZM12.5 21.8292C10.2979 21.8292 8.27416 21.0663 6.67838 19.7904C7.99167 17.9565 10.14 16.7617 12.5674 16.7617C14.9643 16.7617 17.0891 17.9267 18.4066 19.7217C16.798 21.0389 14.7414 21.8292 12.5 21.8292Z" fill="currentColor" stroke="currentColor" stroke-width="0.159722"></path>
-                    </svg>
-                </div>
-                <span>Профиль</span>
-            </div>
-            <div class="nav-item" onclick="showSection('history')">
-                <div class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20c4.4 0 8-3.6 8-8s-3.6-8-8-8s-8 3.6-8 8s3.6 8 8 8m0-18c5.5 0 10 4.5 10 10s-4.5 10-10 10S2 17.5 2 12S6.5 2 12 2m5 11.9l-.7 1.3l-5.3-2.9V7h1.5v4.4z"/></svg></div>
-                <span>История</span>
-            </div>
+        <nav class="bottom-nav" aria-label="Основные разделы">
+            <button type="button" class="nav-item active" aria-current="page" data-section="home" aria-label="Главная" title="Главная" onclick="showSection('home')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11Q2 8.6 4 7L9 3Q12 .6 15 3L20 7Q22 8.6 22 11V18Q22 22 18 22H16Q14.5 22 14.5 20.5V18Q14.5 16 12.5 16H11.5Q9.5 16 9.5 18V20.5Q9.5 22 8 22H6Q2 22 2 18Z"/></svg>
+            </button>
+            <button type="button" class="nav-item" data-section="rating" aria-label="Рейтинг" title="Рейтинг" onclick="showSection('rating')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M1 12a11 11 0 1 1 22 0 11 11 0 0 1-22 0M8.2 14.8q-.3 1.3 1 1l4.4-1.3q.7-.2.9-.9l1.3-4.4q.3-1.3-1-1L10.4 9.5q-.7.2-.9.9Z"/></svg>
+            </button>
+            <button type="button" class="nav-item" data-section="market" aria-label="Маркет" title="Маркет" onclick="showSection('market')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M.6 8 3 3Q3.5 1.5 5 1.5H19Q20.5 1.5 21 3L23.4 8ZM.4 9H23.6Q23 14 18 11Q15 13.4 12 11Q9 13.4 6 11Q1 14 .4 9M2 13Q4.2 13.8 6 12.6Q9 14.3 12 12.6Q15 14.3 18 12.6Q20 13.8 22 13V20Q22 22.5 19.5 22.5H4.5Q2 22.5 2 20ZM4.5 16V19Q4.5 20 5.5 20H10Q11 20 11 19V16Q11 15 10 15H5.5Q4.5 15 4.5 16"/></svg>
+            </button>
+            <button type="button" class="nav-item" data-section="profile" aria-label="Профиль" title="Профиль" onclick="showSection('profile')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="5.6"/><path d="M2.6 18.2C2.6 11.6 21.4 11.6 21.4 18.2V20.5Q21.4 24 18 23.2Q12 22.3 6 23.2Q2.6 24 2.6 20.5Z"/></svg>
+            </button>
         </nav>
     </div>
-    <script defer src="js/config.js?v=20261214-bubbles"></script>
+    <script defer src="js/config.js?v=20261214-dock"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
-    <script defer src="js/gift-assets.js?v=20261214-bubbles"></script>
+    <script defer src="js/gift-assets.js?v=20261214-dock"></script>
     <script defer src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-    <script defer src="js/socket-client.js?v=20261214-bubbles"></script>
-    <script defer src="js/ton-connect.js?v=20261214-bubbles"></script>
-    <script defer src="js/app.js?v=20261214-bubbles"></script>
-    <script defer src="js/referral.js?v=20261214-bubbles"></script>
-    <script defer src="js/payments.js?v=20261214-bubbles"></script>
-    <script defer src="js/payments-secure.js?v=20261214-bubbles"></script>
-    <script defer src="js/profile-history.js?v=20261214-bubbles"></script>
-    <script defer src="js/inventory.js?v=20261214-bubbles"></script>
-    <script defer src="js/history-nft-display.js?v=20261214-bubbles"></script>
-    <script defer src="js/nft-modal.js?v=20261214-bubbles"></script>
-    <script defer src="js/market.js?v=20261214-bubbles"></script>
-    <script defer src="js/global-history.js?v=20261214-bubbles"></script>
-    <script defer src="js/home.js?v=20261214-bubbles"></script>
-    <script defer src="js/purchase-manager.js?v=20261214-bubbles"></script>
-    <script defer src="js/upgrade.js?v=20261214-bubbles"></script>
-    <script defer src="js/rating.js?v=20261214-bubbles"></script>
-    <script defer src="js/profile-bubbles.js?v=20261214-bubbles"></script>
-    <script defer src="js/public-profile.js?v=20261214-bubbles"></script>
-    <script defer src="js/level-modal.js?v=20261214-bubbles"></script>
+    <script defer src="js/socket-client.js?v=20261214-dock"></script>
+    <script defer src="js/ton-connect.js?v=20261214-dock"></script>
+    <script defer src="js/app.js?v=20261214-dock"></script>
+    <script defer src="js/referral.js?v=20261214-dock"></script>
+    <script defer src="js/payments.js?v=20261214-dock"></script>
+    <script defer src="js/payments-secure.js?v=20261214-dock"></script>
+    <script defer src="js/profile-history.js?v=20261214-dock"></script>
+    <script defer src="js/inventory.js?v=20261214-dock"></script>
+    <script defer src="js/history-nft-display.js?v=20261214-dock"></script>
+    <script defer src="js/nft-modal.js?v=20261214-dock"></script>
+    <script defer src="js/market.js?v=20261214-dock"></script>
+    <script defer src="js/global-history.js?v=20261214-dock"></script>
+    <script defer src="js/home.js?v=20261214-dock"></script>
+    <script defer src="js/purchase-manager.js?v=20261214-dock"></script>
+    <script defer src="js/upgrade.js?v=20261214-dock"></script>
+    <script defer src="js/rating.js?v=20261214-dock"></script>
+    <script defer src="js/profile-bubbles.js?v=20261214-dock"></script>
+    <script defer src="js/public-profile.js?v=20261214-dock"></script>
+    <script defer src="js/level-modal.js?v=20261214-dock"></script>
 </body>
 </html>
 
