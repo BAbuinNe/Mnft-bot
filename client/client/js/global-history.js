@@ -82,7 +82,7 @@ function displayGlobalSalesHistory(transfers) {
         } else if (transfer.imageFileId) {
             // Базовое изображение NFT
             const imageUrl = `m_nft_image/base/${transfer.imageFileId}`;
-            imageContent = `<img src="${imageUrl}" alt="${nftName}" style="display: flex; width: 75%; height: 100%; object-fit: contain; border-radius: 17px;" loading="lazy" decoding="async">`;
+            imageContent = `<img src="${window.giftImage(imageUrl)}" alt="${nftName}" style="display: flex; width: 75%; height: 100%; object-fit: contain; border-radius: 17px;" loading="lazy" decoding="async">`;
         } else {
             // Эмодзи по умолчанию
             imageContent = `<span>${transfer.emoji || '🎴'}</span>`;

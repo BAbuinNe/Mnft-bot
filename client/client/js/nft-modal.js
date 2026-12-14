@@ -1124,10 +1124,8 @@ function calculateNFTPrice(nft) {
         return nft.collectionPrice;
     }
     
-    const supplyMultiplier = nft.totalSupply ? Math.max(1, 1000 / nft.totalSupply) : 1;
-    const numberBonus = nft.number ? Math.max(1, 100 / nft.number) : 1;
-    
-    return Math.round(basePrice * numberBonus * supplyMultiplier);
+    // Some previews only provide the server's price, without collectionPrice.
+    return Number.isFinite(Number(nft.price)) ? Number(nft.price) : null;
 }
 
 function checkIfUserOwnsNFT(nftId) {

@@ -324,7 +324,7 @@ async function getFilterContent(filterType) {
 
                 let imageHtml = collection.image_file_id ? 
                     `<div class="filter-item-image">
-                        <img src="m_nft_image/base/${collection.image_file_id}"
+                        <img src="${window.giftImage('m_nft_image/base/'+collection.image_file_id,true)}"
                              style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;" loading="lazy" decoding="async">
                      </div>` :
                     `<span style="font-size: 1.2em; margin-right: 8px;">🎴</span>`;

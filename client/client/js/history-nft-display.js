@@ -84,6 +84,7 @@ function displayNFTImageForHistory(nft, options = {}) {
         }
         
         // Если нет пути, используем путь по умолчанию
+        if (!imageUrl && window.getGiftArtwork(nft)?.src) imageUrl = window.getGiftArtwork(nft).src;
         if (!imageUrl && nft.collectionName) {
             imageUrl = `m_nft_image/base/${nft.collectionName.toLowerCase().replace(/\s+/g, '-')}.png`;
         }
@@ -103,7 +104,7 @@ function displayNFTImageForHistory(nft, options = {}) {
                 
                 <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; z-index: 2;">
                     ${imageUrl ? 
-                        `<img src="${imageUrl}" 
+                        `<img src="${window.giftImage(imageUrl)}"
                               alt="${nft.fullName || nft.collectionName || 'NFT'}" 
                               style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;"
                               onerror="this.onerror=null; this.style.display='none'; this.parentNode.innerHTML='<div style=\\'width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.5em;\\' loading="lazy" decoding="async">📦</div>';">` :

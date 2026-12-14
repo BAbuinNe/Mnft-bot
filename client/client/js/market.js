@@ -717,7 +717,7 @@ async function getMarketCollectionsContent() {
             if (collection.image_file_id) {
                 imageHtml = `
                     <div class="filter-item-image">
-                        <img src="m_nft_image/base/${collection.image_file_id}"
+                        <img src="${window.giftImage('m_nft_image/base/'+collection.image_file_id,true)}"
                              alt="${escapeHtml(collection.name)}" 
                              onerror="this.style.display='none'; this.parentNode.innerHTML='🎴';"
                              style="width: 35px; height: 35px; border-radius: 10px; object-fit: cover;" loading="lazy" decoding="async">

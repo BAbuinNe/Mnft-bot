@@ -183,7 +183,7 @@ function displayProfileTransactionHistory(transactions) {
         } else if (transaction.imageFileId) {
             // Базовое изображение NFT
             const imageUrl = `m_nft_image/base/${transaction.imageFileId}`;
-            displayContent = `<img src="${imageUrl}" alt="${notes}" 
+            displayContent = `<img src="${window.giftImage(imageUrl)}" alt="${notes}"
                 style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;">`;
         }
         

@@ -564,7 +564,7 @@ function renderRegularNFT(nftData, size, config) {
         return `
             <div class="small-nft-container regular ${config.containerClass}" 
                  style="width: ${size.width}; height: ${size.height}; border-radius: ${size.borderRadius}; overflow: hidden; display: inline-block;">
-                <img src="${imageUrl}" 
+                <img src="${window.giftImage(imageUrl)}"
                      alt="${nftData.collectionName || nftData.collection_name || 'NFT'}" 
                      style="width: 100%; height: 100%; object-fit: cover;"
                      onerror="this.style.display='none'; this.parentNode.innerHTML = '${createFallbackImageHTML(size, nftData)}';">

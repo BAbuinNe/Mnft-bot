@@ -681,7 +681,7 @@ async function updateWornNFTBadge() {
         } else {
             const imagePath = wornNFT.collection_image ? `m_nft_image/base/${wornNFT.collection_image}` : null;
             if (imagePath) {
-                iconDiv.innerHTML = `<img src="${imagePath}" alt="Worn NFT">`;
+                iconDiv.innerHTML = `<img src="${window.giftImage(imagePath)}" alt="Worn NFT">`;
             } else {
                 iconDiv.innerHTML = `<span style="font-size: 1.2em;">🎴</span>`;
             }
