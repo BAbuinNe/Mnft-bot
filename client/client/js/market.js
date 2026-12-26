@@ -1,4 +1,5 @@
 let marketNFTs = [];
+document.getElementById('serialSearch').addEventListener('input', () => displayMarketNFTs(marketNFTs));
 let marketFilters = {
     collection: [],
     rarity: [],     
@@ -253,7 +254,9 @@ function displayMarketNFTs(nfts) {
     if (!marketGrid) return;
     
     // Сохраняем загруженные NFT
-    marketNFTs = nfts;
+    marketNFTs = nfts || [];
+    const serial = document.getElementById('serialSearch').value.replace(/\D/g, '');
+    if (serial) nfts = marketNFTs.filter(item => String(item.number) === serial);
     
     if (!nfts || nfts.length === 0) {
         marketGrid.innerHTML = `
@@ -283,7 +286,7 @@ function displayMarketNFTs(nfts) {
 
         return `
             <div class="inventory-item" onclick="viewMarketNFT(${nft.id})" 
-                 style="${cardBackgroundStyle} animation-delay: ${index * 0.05}s; position: relative;">
+                 style="${cardBackgroundStyle} animation-delay: ${Math.min(index, 6) * 0.025}s; position: relative;">
                 ${window.nftNumberRibbonMarkup?.(nft) || ''}
 
                 ${patternHtml}

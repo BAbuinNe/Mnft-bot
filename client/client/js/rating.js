@@ -22,9 +22,7 @@ function switchRatingMode(mode) {
     // Обновляем заголовок
     const heroTitle = document.querySelector('#rating .hero-title');
     if (heroTitle) {
-        heroTitle.textContent = mode === 'holders' 
-            ? '🏆 Топ коллекционеров' 
-            : '👥 Топ рефералов';
+        heroTitle.textContent = 'Рейтинг';
     }
     
     loadRatingData();
@@ -39,9 +37,7 @@ function loadRatingData() {
 
     const heroTitle = document.querySelector('#rating .hero-title');
     if (heroTitle) {
-        heroTitle.textContent = ratingState.currentMode === 'holders' 
-            ? '🏆 Топ коллекционеров' 
-            : '👥 Топ рефералов';
+        heroTitle.textContent = 'Рейтинг';
     }
 
     // Просто очищаем контейнеры, без сообщения о загрузке

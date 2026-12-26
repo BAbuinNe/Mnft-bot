@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { seedCalendars } from './calendar.js';
 import { seedCarModels } from './car-models.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -97,7 +98,7 @@ export async function openDatabase() {
             }
         };
         await ensureUserProfileColumns(database);
-        await seedCarModels(database);
+        await Promise.all([seedCarModels(database), seedCalendars(database)]);
         return database;
     }
 
@@ -111,7 +112,7 @@ export async function openDatabase() {
         const database = await open({ filename: ':memory:', driver: sqlite3.default.Database });
         await database.exec(await readFile(path.join(here, 'schema.sql'), 'utf8'));
         await ensureUserProfileColumns(database);
-        await seedCarModels(database);
+        await Promise.all([seedCarModels(database), seedCalendars(database)]);
         return database;
     }
 
@@ -120,7 +121,7 @@ export async function openDatabase() {
         driver: sqlite3.default.Database
     });
     await ensureUserProfileColumns(database);
-    await seedCarModels(database);
+    await Promise.all([seedCarModels(database), seedCalendars(database)]);
     return database;
 }
 

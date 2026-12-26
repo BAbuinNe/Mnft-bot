@@ -1,3 +1,4 @@
+import { launchUrl } from './launch.js';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 
@@ -56,6 +57,20 @@ io.use((socket, next) => {
 });
 
 const db = await openDatabase();
+let menuSynced = false;
+async function syncBotMenu() {
+    if (menuSynced || process.env.VERCEL_ENV !== 'production') return;
+    menuSynced = true;
+    try {
+        await telegramMethod(process.env.TELEGRAM_BOT_TOKEN, 'setChatMenuButton', {
+            menu_button: {type:'web_app', text:'Open', web_app:{url:launchUrl}}
+        });
+        console.info('MNFT menu updated');
+    } catch {
+        menuSynced = false;
+        console.warn('MNFT menu update failed');
+    }
+}
 const payments = createPayments({ db, botToken: process.env.TELEGRAM_BOT_TOKEN });
 const paymentsConfigured = Boolean(process.env.TURSO_DATABASE_URL && process.env.TURSO_AUTH_TOKEN &&
     process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_WEBHOOK_SECRET);
@@ -304,6 +319,7 @@ app.post('/webhook/telegram', async (req, res) => {
     const command = messageText.split(/\s+/, 1)[0] || '';
     const message = req.body?.message;
     if (/^\/start(?:@\w+)?$/i.test(command) && message?.chat?.id) {
+        await Promise.race([syncBotMenu(), new Promise(resolve => setTimeout(resolve, 900))]);
         console.log('📨 /start reply returned to Telegram as a webhook method');
         return res.status(200).json({
             method: 'sendMessage',
@@ -312,7 +328,7 @@ app.post('/webhook/telegram', async (req, res) => {
             reply_markup: {
                 inline_keyboard: [[{
                     text: '🚀 Открыть Маркет NFT',
-                    web_app: { url: 'https://babuinne.github.io/Mnft-bot/?v=20261214-march8' }
+                    web_app: { url: launchUrl }
                 }], [{
                     text: '📢 Channel',
                     url: 'https://t.me/mnft_channel'

@@ -64,7 +64,7 @@ export async function seedCarModels(db) {
 function modelFolder(name) {
     const value = String(name || '').trim();
     const aliases = {
-        car: 'Cars', cars: 'Cars',
+        march: 'Calendar', 'march calendar': 'Calendar', calendar: 'Calendar', car: 'Cars', cars: 'Cars',
         cap: 'Cap', caps: 'Cap',
         pencil: 'Pencil', pencils: 'Pencil',
         pepe: 'Pepe', pepes: 'Pepe'

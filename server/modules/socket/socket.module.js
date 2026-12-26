@@ -1,3 +1,4 @@
+import { launchUrl } from '../../launch.js';
 import {deliverPlugin, enrich} from '../../profile-tools.js';
 import { getModelImagePath } from '../../car-models.js';
 import dotenv from 'dotenv';
@@ -1063,6 +1064,8 @@ export class SocketModule {
                             upgradeCost: upgradeCost, // Добавляем стоимость для информации
                             updatedNFT: {
                                 ...updatedNFT,
+                                backgroundData: background,
+                                patternData: pattern,
                                 modelName: model.name,
                                 backgroundName: background.name,
                                 patternName: pattern.name,
@@ -2036,7 +2039,7 @@ export class SocketModule {
                 inline_keyboard: [
                     [{
                         text: '🚀 Открыть Маркет NFT',
-                        web_app: { url: 'https://babuinne.github.io/Mnft-bot/?v=20261119-profile-ribbon1' }
+                        web_app: { url: launchUrl }
                     }], 
                     [{
                         text: '📢 Channel',

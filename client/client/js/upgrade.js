@@ -397,6 +397,9 @@ function completeUpgrade(nftId, cost, newBalance, updatedNFT) {
                 update: 1,
                 updateble: 0,
                 model: updatedNFT?.model,
+                modelData: {name: updatedNFT?.modelName, file_name: updatedNFT?.modelFileName},
+                backgroundData: updatedNFT?.backgroundData,
+                patternData: updatedNFT?.patternData,
                 background: updatedNFT?.background,
                 pattern: updatedNFT?.pattern
             };

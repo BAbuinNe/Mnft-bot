@@ -413,11 +413,11 @@ function displayAvailableNFTs(nfts) {
         collectionId: nft.collectionId || nft.id,
         collectionName: nft.collectionName || nft.name,
         soldCount: nft.soldCount || nft.sold_count,
-        available: nft.available || Math.max(0, (nft.totalSupply || 0) - (nft.soldCount || nft.sold_count || 0))
+        available: nft.available ?? Math.max(0, (nft.totalSupply || 0) - (nft.soldCount || nft.sold_count || 0))
     }));
     
     // Отображаем карточки
-    giftsGrid.innerHTML = homeConfig.availableGifts.map((nft, index) => {
+    const cards = homeConfig.availableGifts.map((nft, index) => {
         const rarityColor = getRarityColor(nft.rarity);
         const isSoldOut = nft.available === 0;
         const availableCount = nft.available || 0;
@@ -460,7 +460,10 @@ function displayAvailableNFTs(nfts) {
                 </div>
             </div>
         `;
-    }).join('');
+    });
+    const sold = cards.filter((_,i) => homeConfig.availableGifts[i].available === 0);
+    giftsGrid.innerHTML = cards.filter((_,i) => homeConfig.availableGifts[i].available !== 0).join('') +
+        (sold.length ? '<h3>Распроданные коллекции</h3><div class="sold-strip">' + sold.join('') + '</div>' : '');
     window.mountGiftAnimations?.(giftsGrid);
 }
 
